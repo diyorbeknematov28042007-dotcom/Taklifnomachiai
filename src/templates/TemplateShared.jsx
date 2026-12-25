@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
+
+export const InvitationDisplay = createContext({ lang: 'uz', preview: false, busy: false });
 
 // ==================== REVEAL WRAPPER ====================
 export function Reveal({ children, className = '', style = {}, delay = 0 }) {
@@ -120,17 +122,19 @@ export function Calendar({ date, time, accentColor = '#d4a574', textColor = '#3a
 
 // ==================== MAP BUTTONS ====================
 export function MapButtons({ address, venueName, googleMapsUrl, yandexMapsUrl }) {
+  const { preview, lang } = useContext(InvitationDisplay);
   if (!address) return null;
-  const gUrl = googleMapsUrl || `https://www.google.com/maps/search/${encodeURIComponent(address)}`;
-  const btnBase = { display: 'block', width: '100%', padding: 14, border: 'none', borderRadius: 12, fontSize: 15, fontWeight: 600, color: '#fff', cursor: 'pointer', marginBottom: 8, textDecoration: 'none', textAlign: 'center', fontFamily: "'Cormorant Garamond',serif" };
-  return (
-    <div style={{ background: '#fff', borderRadius: 20, padding: 24, maxWidth: 340, margin: '0 auto', boxShadow: '0 4px 30px rgba(0,0,0,0.05)' }}>
-      {venueName && <div style={{ fontFamily: "'Playfair Display',serif", fontSize: 19, color: '#c0392b', fontWeight: 600, marginBottom: 8 }}>"{venueName}"</div>}
-      <div style={{ fontSize: 14, color: '#666', lineHeight: 1.5, marginBottom: 16 }}>{address}</div>
-      <a href={gUrl} target="_blank" rel="noopener" style={{ ...btnBase, background: '#4285f4' }}>📍 Google Maps'da ochish</a>
-      {yandexMapsUrl && <a href={yandexMapsUrl} target="_blank" rel="noopener" style={{ ...btnBase, background: '#e74c3c' }}>📍 Yandex Maps'da ochish</a>}
-    </div>
-  );
+  const isWebUrl = value => typeof value === 'string' && /^https?:\/\/[^\s]+$/i.test(value);
+  const google = isWebUrl(googleMapsUrl) ? googleMapsUrl : 'https://www.google.com/maps/search/' + encodeURIComponent(address);
+  const uz = lang === 'uz';
+  return <div className="invite-map-card">
+    {venueName && <strong>{venueName}</strong>}
+    <p>{address}</p>
+    {!preview && <div className="invite-map-actions">
+      <a href={google} target="_blank" rel="noopener noreferrer">{uz ? 'Google Maps’da ochish' : 'Открыть Google Maps'}</a>
+      {isWebUrl(yandexMapsUrl) && <a href={yandexMapsUrl} target="_blank" rel="noopener noreferrer">{uz ? 'Yandex Maps’da ochish' : 'Открыть Яндекс Карты'}</a>}
+    </div>}
+  </div>;
 }
 
 // ==================== BANK CARD ====================
@@ -165,47 +169,53 @@ export function BankCard({ cardNumber, ownerName, cardType = 'HUMO', accentFrom 
 }
 
 // ==================== RSVP FORM ====================
-export function RsvpForm({ invitationId, onRespond, sent, showRsvp = true, accentColor = '#d4a574', accentBg = '#f5efe6', textColor = '#3a3a3a' }) {
+export function RsvpForm({ onRespond, sent, busy = false, showRsvp = true, accentColor = '#74452f' }) {
+  const { lang, preview, busy: invitationBusy } = useContext(InvitationDisplay);
+  const uz = lang === 'uz';
   const [rsvp, setRsvp] = useState('');
-  const [guests, setGuests] = useState(1);
-  const [msg, setMsg] = useState('');
+  const [guests, setGuests] = useState('1');
+  const [message, setMessage] = useState('');
   const [name, setName] = useState('');
+  const disabled = preview || busy || invitationBusy || !onRespond;
 
-  const submit = () => { if (onRespond) onRespond({ rsvp: rsvp || null, guestCount: guests, message: msg, senderName: name }); };
+  function submit(event) {
+    event.preventDefault();
+    if (disabled || (!rsvp && !message.trim())) return;
+    onRespond({
+      rsvp: rsvp || null, guestCount: rsvp === 'attending' ? Number(guests) || 1 : 1,
+      message: message.trim(), senderName: name.trim(),
+    });
+  }
 
-  const inp = { width: '100%', maxWidth: 320, padding: '14px 16px', border: '1.5px solid #e0d5c7', borderRadius: 12, fontFamily: "'Cormorant Garamond',serif", fontSize: 15, outline: 'none', background: '#fff', margin: '0 auto 10px', display: 'block', color: textColor };
+  if (sent) return <p className="invite-response-success" role="status">
+    {uz ? 'Javobingiz qabul qilindi. Rahmat!' : 'Ваш ответ принят. Спасибо!'}
+  </p>;
 
-  if (sent) return <div style={{ padding: 30, fontSize: 18, color: accentColor, fontWeight: 600, textAlign: 'center' }}>✅ Javobingiz qabul qilindi! Rahmat!</div>;
-
-  return (
-    <div style={{ textAlign: 'center' }}>
-      <input style={inp} placeholder="Ismingiz" value={name} onChange={e => setName(e.target.value)} />
-      {showRsvp && (<>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
-          {[{ k: 'attending', l: '✅ Kelaman' }, { k: 'notAttending', l: '❌ Kela olmayman' }, { k: 'maybe', l: '🤔 Bilmayman' }].map(o => (
-            <button key={o.k} onClick={() => setRsvp(o.k)} style={{
-              padding: '10px 16px', borderRadius: 10, fontFamily: "'Cormorant Garamond',serif", fontSize: 13, fontWeight: 600, cursor: 'pointer',
-              border: `1.5px solid ${rsvp === o.k ? accentColor : '#e0d5c7'}`,
-              background: rsvp === o.k ? accentColor : '#fff',
-              color: rsvp === o.k ? '#fff' : textColor,
-              transition: 'all .2s',
-            }}>{o.l}</button>
-          ))}
+  return <form className="invite-response" onSubmit={submit} style={{ '--rsvp-accent': accentColor }}>
+    <fieldset disabled={disabled}>
+      <label>{uz ? 'Ismingiz' : 'Ваше имя'}
+        <input type="text" autoComplete={preview ? 'off' : 'given-name'} maxLength={100} value={name} onChange={event => setName(event.target.value)} />
+      </label>
+      {showRsvp && <>
+        <div className="invite-response-choices" role="group" aria-label={uz ? 'Ishtirok holati' : 'Участие'}>
+          {[
+            ['attending', uz ? 'Kelaman' : 'Приду'],
+            ['notAttending', uz ? 'Kela olmayman' : 'Не приду'],
+            ['maybe', uz ? 'Bilmayman' : 'Пока не знаю'],
+          ].map(([key, label]) => <button type="button" key={key} aria-pressed={rsvp === key} onClick={() => setRsvp(key)}>{label}</button>)}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 14, fontSize: 14 }}>
-          <span>Mehmonlar soni:</span>
-          <input type="number" min="1" max="20" value={guests} onChange={e => setGuests(+e.target.value)} style={{ width: 54, textAlign: 'center', padding: 10, border: '1.5px solid #e0d5c7', borderRadius: 10, fontFamily: "'Cormorant Garamond',serif", fontSize: 15, outline: 'none' }} />
-        </div>
-      </>)}
-      <textarea placeholder="Tabrik so'zlaringiz..." value={msg} onChange={e => setMsg(e.target.value)} style={{ ...inp, minHeight: 80, resize: 'none' }} />
-      <button onClick={submit} style={{
-        width: '100%', maxWidth: 320, padding: 16, border: 'none', borderRadius: 12,
-        background: `linear-gradient(135deg, ${accentColor}, ${accentColor}dd)`,
-        color: '#fff', fontFamily: "'Playfair Display',serif", fontSize: 16, fontWeight: 600,
-        cursor: 'pointer', letterSpacing: 1, boxShadow: `0 4px 20px ${accentColor}55`, marginTop: 4,
-      }}>✈️ Yuborish</button>
-    </div>
-  );
+        {rsvp === 'attending' && <label>{uz ? 'Mehmonlar soni' : 'Число гостей'}
+          <input type="number" inputMode="numeric" min="1" max="50" required value={guests} onChange={event => setGuests(event.target.value)} />
+        </label>}
+      </>}
+      <label>{showRsvp ? (uz ? 'Izoh (ixtiyoriy)' : 'Комментарий (необязательно)') : (uz ? 'Javobingiz' : 'Ваш ответ')}
+        <textarea rows="3" maxLength={500} required={!showRsvp} value={message} onChange={event => setMessage(event.target.value)} />
+      </label>
+      <button type="submit" className="invite-response-send" disabled={!rsvp && !message.trim()}>
+        {busy || invitationBusy ? (uz ? 'Yuborilmoqda…' : 'Отправка…') : (uz ? 'Javob yuborish' : 'Отправить ответ')}
+      </button>
+    </fieldset>
+  </form>;
 }
 
 // ==================== SHARED CSS (keyframes) ====================

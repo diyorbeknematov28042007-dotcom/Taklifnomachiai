@@ -9,6 +9,10 @@ Telegram Mini App orqali to‘y, tug‘ilgan kun, tadbir va dil izhori uchun tak
 3. `npm start` API serverini ishga tushiradi, `npm run dev` esa Vite interfeysini ochadi.
 4. `/api/health` orqali baza ulanishini tekshiring.
 
+## Shablonlar galereyasi
+
+`/showcase` yo‘li PostgreSQL yoki Telegram sessiyasisiz namunalarni ko‘rsatadi. Taklifnoma yaratish Mini App katalogi orqali amalga oshiriladi. Gulzor, Parijdagi tun, Ochiq osmon va Oy shu’lasi shablonlarini Mini App katalogiga qo‘shish uchun `schema.sql` dan keyin `sql/enable-editorial-templates.sql` ni qo‘llang. Fayl mavjud shablonlarga kiritilgan tahrirlarni saqlaydi.
+
 ## Vercel va Supabase
 
 - Alohida Supabase loyihasida `schema.sql` ni qo‘llang. SQL faylini qayta qo‘llash boshlang‘ich yozuvlarni takrorlamaydi.

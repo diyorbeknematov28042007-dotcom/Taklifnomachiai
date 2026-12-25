@@ -4,6 +4,9 @@ import QRCode from 'qrcode';
 import { T, catNames } from './lib/i18n';
 import * as api from './lib/api';
 import { canRequestMessages, openWebLink, shareInTelegram, telegram } from './lib/telegram';
+import { useMiniViewport } from './lib/useMiniViewport';
+import { sampleById, sampleCatalog, sampleInvitation, templatePalette } from './templates/sampleCatalog';
+import { InvitationDisplay } from './templates/TemplateShared';
 import { getTemplateComponent } from './templates/templateRegistry';
 import { invitationTitle, requiredFields } from '../shared/invitations';
 import './styles/mini-app.css';
@@ -11,7 +14,9 @@ import './styles/mini-app.css';
 const Context = createContext();
 const useApp = () => useContext(Context);
 const isTelegram = Boolean(telegram?.initData);
-const categories = [['wedding', '💍'], ['birthday', '🎂'], ['event', '✨'], ['love', '💌']];
+const categories = [
+  ['wedding', '❦'], ['birthday', '✷'], ['event', '◇'], ['love', '♡'],
+];
 
 function useResource(read) {
   const [value, setValue] = useState(null);
@@ -36,29 +41,46 @@ function Status({ error, retry }) {
   </div>;
 }
 
-function Shell() {
-  const { pathname, key } = useLocation();
+function Shell({ publicGallery = false, viewport }) {
+  const location = useLocation();
+  const { pathname, key, search } = location;
   const navigate = useNavigate();
   const { user, say } = useApp();
-  const tabs = pathname === '/' || pathname === '/mine' || pathname === '/profile';
-  const back = () => key !== 'default' && window.history.state?.idx > 0
-    ? navigate(-1) : navigate(pathname.startsWith('/mine/') ? '/mine' : '/');
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    if (!telegram?.BackButton || tabs) return;
-    telegram.BackButton.show();
-    telegram.BackButton.onClick(back);
-    return () => { telegram.BackButton.offClick(back); telegram.BackButton.hide(); };
-  }, [key, pathname, tabs]);
+  const tabs = !publicGallery && ['/', '/mine', '/profile'].includes(pathname);
+  const telegramNavigation = isTelegram && !publicGallery ? telegram.BackButton : null;
+  const back = () => {
+    if (new URLSearchParams(search).get('review') === '1') {
+      if (location.state?.editorReview && window.history.state?.idx > 0) navigate(-1);
+      else navigate(pathname, { replace: true });
+    } else if (key !== 'default' && window.history.state?.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate(publicGallery && pathname !== '/showcase' ? '/showcase'
+        : pathname.startsWith('/mine/') ? '/mine' : '/', { replace: true });
+    }
+  };
 
-  return <div className={'mini-shell' + (tabs ? ' with-tabs' : '')}>
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!telegramNavigation || tabs) return;
+    telegramNavigation.show?.();
+    telegramNavigation.onClick?.(back);
+    return () => { telegramNavigation.offClick?.(back); telegramNavigation.hide?.(); };
+  }, [key, pathname, search, tabs, telegramNavigation]);
+
+  return <div className={'mini-shell' + (tabs ? ' with-tabs' : '') + (viewport.editing ? ' is-editing' : '')} style={viewport.style}>
     <header className="mini-header">
       {!tabs && <button className="mini-back" onClick={back} aria-label={say('Orqaga', 'Назад')}>←</button>}
-      <Link to="/" className="mini-wordmark">Taklifnomachi</Link>
-      {user.isOwner && <Link to="/admin" className="mini-admin-link">Admin</Link>}
+      <Link to="/" className="mini-wordmark"><span aria-hidden="true">✦</span> Taklifnomachi</Link>
+      {user?.isOwner && !publicGallery && <Link to="/admin" className="mini-admin-link">Admin</Link>}
     </header>
-    <main>
-      <Routes>
+    <main className="mini-main">
+      {publicGallery ? <Routes>
+        <Route path="/showcase" element={<Catalog category="all" publicGallery />} />
+        <Route path="/showcase/category/:category" element={<Keyed component={PublicCatalog} field="category" />} />
+        <Route path="/showcase/preview/:id" element={<Keyed component={PublicPreview} field="id" />} />
+        <Route path="*" element={<Navigate to="/showcase" replace />} />
+      </Routes> : <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/templates/:category" element={<Keyed component={Catalog} field="category" />} />
         <Route path="/preview/:id" element={<Keyed component={TemplatePreview} field="id" />} />
@@ -71,12 +93,12 @@ function Shell() {
         <Route path="/share/:uid" element={<LegacyDetail />} />
         <Route path="/admin" element={user.isOwner ? <Admin /> : <Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      </Routes>}
     </main>
-    {tabs && <nav className="mini-nav" aria-label={say('Asosiy navigatsiya', 'Основная навигация')}>
-      <NavLink to="/" end>{say('Asosiy', 'Главная')}</NavLink>
-      <NavLink to="/mine">{say('Taklifnomalarim', 'Приглашения')}</NavLink>
-      <NavLink to="/profile">{say('Profil', 'Профиль')}</NavLink>
+    {tabs && !viewport.editing && <nav className="mini-nav" aria-label={say('Asosiy navigatsiya', 'Основная навигация')}>
+      <NavLink to="/" end><span aria-hidden="true">⌂</span>{say('Asosiy', 'Главная')}</NavLink>
+      <NavLink to="/mine"><span aria-hidden="true">▤</span>{say('Taklifnomalarim', 'Приглашения')}</NavLink>
+      <NavLink to="/profile"><span aria-hidden="true">◉</span>{say('Profil', 'Профиль')}</NavLink>
     </nav>}
   </div>;
 }
@@ -87,18 +109,19 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const guest = pathname.startsWith('/v/');
+  const publicGallery = pathname === '/showcase' || pathname.startsWith('/showcase/');
+  const needsSession = isTelegram && !guest && !publicGallery;
+  const viewport = useMiniViewport(isTelegram && !guest);
   const say = (uz, ru) => lang === 'ru' ? ru : uz;
+
   useEffect(() => {
     api.storage.set('tkn_lang', lang);
     document.documentElement.lang = lang;
   }, [lang]);
+
   useEffect(() => {
-    if (!isTelegram || pathname.startsWith('/v/')) return;
-    telegram.ready();
-    telegram.expand();
-  }, [pathname.startsWith('/v/')]);
-  useEffect(() => {
-    if (!isTelegram) return;
+    if (!needsSession || user) return;
     let active = true;
     setError('');
     api.signIn(telegram.initData).then(data => {
@@ -107,15 +130,23 @@ export default function App() {
       if (active) setError(error.message);
     });
     return () => { active = false; };
-  }, [attempt]);
-  const context = { say, lang, setLang, user, setUser };
+  }, [needsSession, user, attempt]);
 
+  const context = { say, lang, setLang, user, setUser };
   return <Context.Provider value={context}>
-    {pathname.startsWith('/v/') ? (
+    {guest ? (
       <Routes><Route path="/v/:slug" element={<Keyed component={GuestInvitation} field="slug" />} />
         <Route path="*" element={<Status error={say('Taklifnoma topilmadi.', 'Приглашение не найдено.')} />} />
       </Routes>
-    ) : !isTelegram ? <Landing /> : user ? <Shell /> : <Status error={error} retry={() => setAttempt(count => count + 1)} />}
+    ) : publicGallery ? <Shell publicGallery viewport={viewport} />
+      : !isTelegram ? <Landing />
+      : user ? <Shell viewport={viewport} />
+      : <div className="mini-shell" style={viewport.style}>
+        <Status error={error} retry={() => setAttempt(count => count + 1)} />
+        {error && <div className="mini-session-alternative"><Link className="mini-button light" to="/showcase">
+          {say('Shablonlarni ko‘rish', 'Посмотреть шаблоны')}
+        </Link></div>}
+      </div>}
   </Context.Provider>;
 }
 
@@ -128,80 +159,128 @@ function Landing() {
   const { say } = useApp();
   const config = useResource(() => api.request('/config'));
   const username = config.value?.botUsername;
-  return <main className="mini-landing">
-    <img src="/favicon.svg" alt="" width="60" height="60" />
-    <h1>Taklifnomachi</h1>
-    <p>{say('Raqamli taklifnomani Telegram orqali yarating va havolasini mehmonlarga yuboring.', 'Создайте приглашение в Telegram и отправьте ссылку гостям.')}</p>
-    {username && <a className="mini-button" href={'https://t.me/' + username}>{say('Telegramda ochish', 'Открыть в Telegram')}</a>}
-    {!username && <p role="status">{config.error || (config.value ? say('Telegram bot sozlanmoqda.', 'Бот Telegram настраивается.') : say('Yuklanmoqda…', 'Загрузка…'))}</p>}
+  return <main className="mini-shell mini-public">
+    <header className="mini-header"><span className="mini-wordmark"><span aria-hidden="true">✦</span> Taklifnomachi</span></header>
+    <section className="mini-section">
+      <div className="mini-hero landing-hero">
+        <div className="mini-hero-content">
+          <h1>{say('Taklifnomangizni yarating', 'Создайте приглашение')}</h1>
+          <p>{say('Shablonni tanlang va havolani mehmonlarga yuboring.', 'Выберите шаблон и отправьте ссылку гостям.')}</p>
+          <Link className="mini-button" to="/showcase">{say('Shablonlarni ko‘rish', 'Посмотреть шаблоны')}</Link>
+        </div>
+      </div>
+      {username && <a className="mini-telegram-entry" href={'https://t.me/' + username}>{say('Telegramda ochish', 'Открыть в Telegram')} <span aria-hidden="true">↗</span></a>}
+    </section>
   </main>;
 }
 
 function Home() {
   const { lang, say } = useApp();
-  return <section className="mini-section">
-    <h1>{say('Taklifnoma yaratish', 'Создать приглашение')}</h1>
+  return <section className="mini-section mini-home">
+    <div className="mini-hero">
+      <div className="mini-hero-content">
+        <h1>{say('Taklifnoma yarating', 'Создайте приглашение')}</h1>
+        <Link className="mini-button" to="/templates/all">{say('Barcha shablonlar', 'Все шаблоны')}</Link>
+      </div>
+    </div>
+    <h2>{say('Qaysi tadbir uchun?', 'Для какого события?')}</h2>
     <div className="category-grid">
       {categories.map(([key, icon]) => <Link to={'/templates/' + key} key={key} className={'category-card ' + key}>
-        <span aria-hidden="true">{icon}</span>
+        <span className="category-mark" aria-hidden="true">{icon}</span>
         <strong>{catNames(T[lang])[key]}</strong>
+        <span className="category-arrow" aria-hidden="true">↗</span>
       </Link>)}
     </div>
   </section>;
 }
 
-function Catalog({ category }) {
+function PublicCatalog({ category }) {
+  return <Catalog category={category} publicGallery />;
+}
+
+function Catalog({ category, publicGallery = false }) {
+  const valid = category === 'all' || Object.hasOwn(requiredFields, category);
+  const result = useResource(() => {
+    if (!valid) return Promise.resolve({ templates: [] });
+    if (publicGallery) {
+      return Promise.resolve({ templates: sampleCatalog.filter(item => category === 'all' || item.category === category) });
+    }
+    return api.getTemplates(category === 'all' ? undefined : category);
+  });
   const { lang, say } = useApp();
-  const result = useResource(() => api.getTemplates(category));
-  if (!Object.hasOwn(requiredFields, category)) return <Navigate to="/" replace />;
-  if (!result.value) return <Status {...result} />;
-  const { templates } = result.value;
-  return <section className="mini-section">
-    <h1>{catNames(T[lang])[category]}</h1>
-    {templates.length === 0 && <p>{say('Bu turda shablonlar hozircha yo‘q.', 'В этой категории пока нет шаблонов.')}</p>}
+  const names = catNames(T[lang]);
+  if (!valid) return <Navigate to={publicGallery ? '/showcase' : '/templates/all'} replace />;
+  const routeFor = (key) => publicGallery
+    ? key === 'all' ? '/showcase' : '/showcase/category/' + key
+    : '/templates/' + key;
+  const templates = result.value?.templates || [];
+  return <section className="mini-section mini-gallery">
+    <h1>{say('Shablonlar', 'Шаблоны')}</h1>
+    <nav className="mini-filters" aria-label={say('Shablon turlari', 'Категории шаблонов')}>
+      {['all', ...categories.map(([key]) => key)].map(key => <NavLink end key={key} to={routeFor(key)}>
+        {key === 'all' ? say('Barchasi', 'Все') : names[key]}
+      </NavLink>)}
+    </nav>
+    {!result.value && <Status {...result} />}
+    {result.error && !publicGallery && <Link className="mini-button light" to={category === 'all' ? '/showcase' : '/showcase/category/' + category}>
+      {say('Namunalarni ko‘rish', 'Посмотреть образцы')}
+    </Link>}
+    {result.value && templates.length === 0 && <p className="mini-empty">{say('Bu turda shablonlar hozircha yo‘q.', 'В этой категории пока нет шаблонов.')}</p>}
     <div className="catalog-grid">
-      {templates.map(item => <Link className="mini-template" key={item.id} to={'/preview/' + item.id}>
-        <div className="mini-template-art" style={{ background: item.bg_style, color: item.text_color }}>
-          {item.sample_data?.name1 && item.sample_data?.name2
-            ? item.sample_data.name1 + ' & ' + item.sample_data.name2
-            : item.sample_data?.name || item.sample_data?.person || item.sample_data?.text || item.name_uz}
-        </div>
-        <strong>{lang === 'ru' ? item.name_ru || item.name_uz : item.name_uz}</strong>
-      </Link>)}
+      {templates.map(item => <TemplateTile key={item.id} template={item} publicGallery={publicGallery} />)}
     </div>
   </section>;
 }
 
-function RenderInvitation({ category, templateId, data, ...props }) {
+function TemplateTile({ template, publicGallery }) {
+  const { lang } = useApp();
+  const preset = sampleById.get(template.id);
+  const data = template.sample_data || preset?.sample_data || {};
+  const title = lang === 'ru' ? template.name_ru || template.name_uz : template.name_uz;
+  const motif = preset?.motif || template.category;
+  const names = data.name1 && data.name2 ? data.name1 + ' & ' + data.name2 : data.name || data.person || data.to || preset?.sample_data.to || title;
+  return <Link className="mini-template" to={(publicGallery ? '/showcase/preview/' : '/preview/') + template.id}>
+    <div className={'mini-template-art motif-' + motif} style={templatePalette(template)} aria-hidden="true">
+      <span className="mini-template-ornament">{categories.find(([key]) => key === template.category)?.[1]}</span>
+      <span className="mini-template-sample">{names}</span>
+    </div>
+    <div className="mini-template-info"><strong>{title}</strong><span aria-hidden="true">↗</span></div>
+  </Link>;
+}
+
+function RenderInvitation({ category, templateId, data, previewMode = false, ...props }) {
   const { lang, say } = useApp();
   const Template = getTemplateComponent(templateId, category);
   if (!Template) return <Status error={say('Shablon topilmadi.', 'Шаблон не найден.')} />;
-  return <Suspense fallback={<Status />}>
-    <Template data={data || {}} lang={lang} {...props} />
-  </Suspense>;
+  return <div className={previewMode ? 'mini-invitation-sample' : 'mini-invitation-live'}
+    onClickCapture={previewMode ? event => { if (event.target.closest('a')) event.preventDefault(); } : undefined}>
+    <InvitationDisplay.Provider value={{ lang, preview: previewMode, busy: Boolean(props.responding) }}>
+      <Suspense fallback={<Status />}>
+        <Template data={data || {}} lang={lang} previewMode={previewMode} {...props} />
+      </Suspense>
+    </InvitationDisplay.Provider>
+  </div>;
 }
 
-function TemplatePreview({ id }) {
+function PublicPreview({ id }) {
+  return <TemplatePreview id={id} publicGallery />;
+}
+
+function TemplatePreview({ id, publicGallery = false }) {
   const { say, lang } = useApp();
-  const result = useResource(() => api.getTemplate(id));
+  const result = useResource(() => publicGallery ? Promise.resolve({ template: sampleById.get(id) }) : api.getTemplate(id));
   if (!result.value) return <Status {...result} />;
   const tpl = result.value.template;
-  const s = tpl.sample_data || {};
-  const data = {
-    groomName: s.name1 || 'Ali', brideName: s.name2 || 'Zarina',
-    date: '2027-06-15', time: tpl.category === 'event' ? '2027-06-15T18:00' : '18:00',
-    venueName: 'Visol', address: s.loc || 'Toshkent', mainText: say('Sizni to‘yimizga taklif qilamiz!', 'Приглашаем вас на нашу свадьбу!'),
-    birthdayPerson: s.person || 'Aziza', birthdayDate: '2027-06-15T18:00', birthdayAddress: 'Toshkent',
-    birthdayText: say('Birga nishonlaymiz!', 'Отпразднуем вместе!'), eventName: s.name || 'IT Conference',
-    eventDesc: s.sub || 'IT Park', loveFrom: s.from || 'Jasur', loveTo: s.to || 'Madina',
-    loveText: s.text || say('Seni sevaman!', 'Я люблю тебя!'),
-  };
+  if (!tpl) return <Status error={say('Shablon topilmadi.', 'Шаблон не найден.')} />;
+  const name = lang === 'ru' ? tpl.name_ru || tpl.name_uz : tpl.name_uz;
   return <>
-    <div className="mini-section mini-row">
-      <h1>{lang === 'ru' ? tpl.name_ru || tpl.name_uz : tpl.name_uz}</h1>
-      <Link className="mini-button" to={'/create/' + tpl.category + '/' + tpl.id}>{say('Tanlash', 'Выбрать')}</Link>
+    <div className="mini-preview-bar">
+      <h1>{name}</h1>
+      {!publicGallery && <Link className="mini-button" to={'/create/' + tpl.category + '/' + tpl.id}>
+        {say('Tanlash', 'Выбрать')}
+      </Link>}
     </div>
-    <div inert="inert"><RenderInvitation category={tpl.category} templateId={id} data={data} /></div>
+    <RenderInvitation category={tpl.category} templateId={id} data={sampleInvitation(tpl, say)} previewMode />
   </>;
 }
 
@@ -229,6 +308,7 @@ function Edit({ uid }) {
 function Editor({ category, templateId, initial }) {
   const { user, say } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
   const cacheKey = 'draft:' + user.id + ':' + (initial?.uid || templateId);
   const [cached] = useState(() => {
     try { return JSON.parse(api.storage.get(cacheKey) || 'null'); } catch { return null; }
@@ -236,7 +316,7 @@ function Editor({ category, templateId, initial }) {
   const [uid] = useState(() => initial?.uid || cached?.uid || crypto.randomUUID().replace(/-/g, '').slice(0, 10));
   const [data, setData] = useState(cached?.data || initial?.data || {});
   const [slug, setSlug] = useState(cached?.slug || '');
-  const [preview, setPreview] = useState(false);
+  const preview = new URLSearchParams(location.search).get('review') === '1';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => { api.storage.set(cacheKey, JSON.stringify({ uid, data, slug })); }, [cacheKey, uid, data, slug]);
@@ -254,13 +334,16 @@ function Editor({ category, templateId, initial }) {
   };
   const goToPreview = (event) => {
     event.preventDefault();
-    setPreview(true);
     setError('');
-    window.scrollTo(0, 0);
+    navigate({ pathname: location.pathname, search: '?review=1' }, { state: { editorReview: true } });
+  };
+  const returnToEditor = () => {
+    if (location.state?.editorReview && window.history.state?.idx > 0) navigate(-1);
+    else navigate(location.pathname, { replace: true });
   };
   const alreadyPublished = initial?.state === 'published';
   return <>
-    <section className="mini-section">
+    <section className={preview ? "mini-section editor-preview-bar" : "mini-section mini-editor"}>
       <h1>{preview ? say('Oldindan ko‘rish', 'Предпросмотр') : say('Taklifnoma ma’lumotlari', 'Данные приглашения')}</h1>
       {!preview ? <form className="mini-form" onSubmit={goToPreview}>
         {fields[category].map(([key, uz, ru, type]) => {
@@ -280,12 +363,12 @@ function Editor({ category, templateId, initial }) {
           {alreadyPublished ? say('O‘zgarishlarni saqlash', 'Сохранить изменения') : say('Qoralamani saqlash', 'Сохранить черновик')}
         </button>
       </form> : <div className="mini-actions">
-        <button className="mini-button light" onClick={() => setPreview(false)}>{say('Tahrirlash', 'Редактировать')}</button>
+        <button className="mini-button light" onClick={returnToEditor}>{say('Tahrirlash', 'Редактировать')}</button>
         <button className="mini-button" disabled={busy} onClick={() => save(true)}>{say('Nashr qilish', 'Опубликовать')}</button>
       </div>}
       {error && <p role="alert" className="mini-error">{error}</p>}
     </section>
-    {preview && <div inert="inert"><RenderInvitation category={category} templateId={templateId} data={data} /></div>}
+    {preview && <RenderInvitation category={category} templateId={templateId} data={data} previewMode />}
   </>;
 }
 
@@ -405,7 +488,7 @@ function GuestInvitation({ slug }) {
     finally { setBusy(false); }
   };
   return <main className="guest-invitation" aria-busy={busy}>
-    <RenderInvitation category={inv.category} templateId={inv.template_id} data={inv.data} invitation={inv} onRespond={respond} sent={sent} />
+    <RenderInvitation category={inv.category} templateId={inv.template_id} data={inv.data} invitation={inv} onRespond={respond} sent={sent} responding={busy} />
     {error && <p className="mini-guest-error" role="alert">{error}</p>}
   </main>;
 }

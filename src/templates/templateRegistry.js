@@ -10,6 +10,8 @@ const BirthdayParty = lazy(() => import('./BirthdayParty'));
 const BirthdayKids = lazy(() => import('./BirthdayKids'));
 const LoveRomantic = lazy(() => import('./LoveRomantic'));
 const EventPro = lazy(() => import('./EventPro'));
+const OpenAir = lazy(() => import('./EditorialTemplates').then(module => ({ default: module.OpenAir })));
+const MoonlightLetter = lazy(() => import('./EditorialTemplates').then(module => ({ default: module.MoonlightLetter })));
 
 // Template ID → Component mapping
 // decoration field yoki template_id dan foydalaniladi
@@ -25,10 +27,12 @@ const registry = {
   'b2': BirthdayKids,     // Bolalar cute
   // Dil izhori
   'l1': LoveRomantic,     // Romantik cinematic
-  'l2': LoveRomantic,     // Xuddi shu component, boshqa ranglar DB'dan
+  'l2': LoveRomantic,     // Eski taklifnomalar o‘z dizaynida qoladi
+  'l3': MoonlightLetter,
   // Tadbir
   'e1': EventPro,         // Professional
-  'e2': EventPro,         // Xuddi shu, boshqa ranglar
+  'e2': EventPro,
+  'e3': OpenAir,
 };
 
 // Category fallback — agar template_id topilmasa

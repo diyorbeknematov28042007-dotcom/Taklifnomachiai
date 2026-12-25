@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Reveal, RsvpForm, sharedKeyframes } from './TemplateShared';
 
-export default function LoveRomantic({ data, invitation, onRespond, sent }) {
+export default function LoveRomantic({ data, invitation, onRespond, sent, previewMode = false }) {
   const d = data || {};
   const from = d.loveFrom || 'Men';
   const to = d.loveTo || 'Sen';
@@ -9,7 +9,7 @@ export default function LoveRomantic({ data, invitation, onRespond, sent }) {
   const F = "'Playfair Display',serif";
   const B = "'Cormorant Garamond',serif";
 
-  const [stage, setStage] = useState(0);
+  const [stage, setStage] = useState(previewMode ? 3 : 0);
   // 0 = konvert yopiq, 1 = konvert ochilmoqda, 2 = xat chiqmoqda, 3 = to'liq ochildi
 
   const nextStage = () => {
@@ -17,10 +17,11 @@ export default function LoveRomantic({ data, invitation, onRespond, sent }) {
   };
 
   useEffect(() => {
+    if (previewMode) return;
     // Avtomatik boshlash — 1 soniyadan keyin
     const t = setTimeout(() => { if (stage === 0) setStage(1); }, 1500);
     return () => clearTimeout(t);
-  }, []);
+  }, [previewMode]);
 
   // Xat matnini qismlarga bo'lish
   const fullText = text || `Seni birinchi ko'rganimda, dunyoda eng go'zal narsani ko'rgandek his qildim.
@@ -35,7 +36,7 @@ Seni sevaman. Doimo.`;
 
   return (
     <div onClick={nextStage} style={{
-      fontFamily: B, color: '#4a2030', overflowX: 'hidden', minHeight: '100vh',
+      fontFamily: B, color: '#4a2030', overflowX: 'hidden', minHeight: 'min(100svh, 640px)',
       background: 'linear-gradient(180deg, #2a0a15 0%, #1a0510 100%)',
       cursor: stage < 3 ? 'pointer' : 'default',
       userSelect: 'none', WebkitTapHighlightColor: 'transparent',
@@ -56,7 +57,7 @@ Seni sevaman. Doimo.`;
       {/* ============ KONVERT SAHIFASI ============ */}
       {stage < 3 && (
         <div style={{
-          minHeight: '100vh', display: 'flex', flexDirection: 'column',
+          minHeight: 'min(100svh, 640px)', display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', padding: '40px 24px',
           position: 'relative',
         }}>
@@ -79,7 +80,7 @@ Seni sevaman. Doimo.`;
 
           {/* KONVERT */}
           <div style={{
-            position: 'relative', width: 280, height: 200,
+            position: 'relative', width: 'min(280px, 100%)', height: 200,
             animation: stage === 0 ? 'envelopeShake 3s ease infinite' : 'none',
             transition: 'all 0.5s ease',
             transform: stage >= 2 ? 'scale(0.8) translateY(-30px)' : 'scale(1)',
