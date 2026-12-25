@@ -1,19 +1,13 @@
+import { formatDate } from '../../shared/dates';
 import { MapButtons, RsvpForm } from './TemplateShared';
 import './editorial-templates.css';
-
-function localDateTime(value, locale) {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) return value;
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(date);
-}
 
 export function OpenAir({ data, lang = 'uz', onRespond, sent, responding, previewMode }) {
   const d = data || {};
   const uz = lang === 'uz';
   return <article className="ed-invite ed-open-air">
     <header className="ed-air-hero">
-      <div className="ed-air-shape" aria-hidden="true" />
+      <img src="/media/edition/e3.webp" alt="" className="editorial-photo" />
       <div className="ed-air-title">
         <span>{uz ? 'Taklifnoma' : 'Приглашение'}</span>
         <h1>{d.eventName || (uz ? 'Ochiq osmon' : 'Под открытым небом')}</h1>
@@ -22,7 +16,7 @@ export function OpenAir({ data, lang = 'uz', onRespond, sent, responding, previe
     </header>
     <div className="ed-invite-body">
       <dl className="ed-details">
-        {d.time && <div><dt>{uz ? 'Sana va vaqt' : 'Дата и время'}</dt><dd>{localDateTime(d.time, uz ? 'uz-UZ' : 'ru-RU')}</dd></div>}
+        {d.time && <div><dt>{uz ? 'Sana va vaqt' : 'Дата и время'}</dt><dd>{formatDate(d.time, lang, true)}</dd></div>}
         {d.address && <div><dt>{uz ? 'Manzil' : 'Место'}</dt><dd>{d.address}</dd></div>}
       </dl>
       {d.eventExtra && <p className="ed-extra">{d.eventExtra}</p>}
@@ -39,7 +33,7 @@ export function MoonlightLetter({ data, lang = 'uz', onRespond, sent, responding
   const d = data || {};
   const uz = lang === 'uz';
   return <article className="ed-invite ed-moonlight">
-    <div className="ed-stars" aria-hidden="true"><div className="ed-moon" /></div>
+    <img src="/media/edition/l3.webp" alt="" className="editorial-photo moon-photo" />
     <div className="ed-letter">
       <p className="ed-letter-greeting">{uz ? 'Azizim' : 'Для тебя'}</p>
       <h1>{d.loveTo || (uz ? 'Senga' : 'Тебе')}</h1>

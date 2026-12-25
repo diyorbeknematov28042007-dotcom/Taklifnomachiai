@@ -1,3 +1,4 @@
+import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 import { Reveal, Countdown, Calendar, MapButtons, BankCard, RsvpForm, sharedKeyframes } from './TemplateShared';
@@ -146,7 +147,7 @@ export default function WeddingGulzor({ data, invitation, onRespond, sent }) {
   const [locRef, locSeen] = useOnScreen();
   const [giftRef, giftSeen] = useOnScreen();
 
-  useEffect(() => { setTimeout(() => setHero(true), 500); }, []);
+  useEffect(() => { setHero(true); }, []);
 
   return (
     <div style={{ fontFamily: T.body, color: T.textDark, overflowX: 'hidden' }}>
@@ -161,9 +162,9 @@ export default function WeddingGulzor({ data, invitation, onRespond, sent }) {
 
       {/* ============ HERO — Sehrli qasr darvozasi ============ */}
       <div style={{
-        position:'relative', minHeight:'100vh', display:'flex', flexDirection:'column',
+        position:'relative', minHeight: 'min(100svh, 700px)', display:'flex', flexDirection:'column',
         alignItems:'center', justifyContent:'center', textAlign:'center', padding:'40px 24px',
-        background:`linear-gradient(180deg, rgba(40,25,25,0.25) 0%, rgba(40,25,25,0.45) 40%, rgba(40,25,25,0.85) 100%), url('https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=800&q=80') center top/cover`,
+        background:`linear-gradient(180deg, rgba(40,25,25,0.25) 0%, rgba(40,25,25,0.45) 40%, rgba(40,25,25,0.85) 100%), url('/media/edition/w4.webp') center top/cover`,
         color:T.textLight, overflow:'hidden',
       }}>
         {/* Tushayotgan gul patlar */}
@@ -214,7 +215,7 @@ export default function WeddingGulzor({ data, invitation, onRespond, sent }) {
       {/* ============ COUNTDOWN ============ */}
       <div style={{background:T.bgWarm, padding:'40px 24px', textAlign:'center'}}>
         <SectionTitle color={T.gold}>To'y marosimigacha</SectionTitle>
-        <Countdown date={d.date||'2026-06-15'}
+        <Countdown date={eventTime('wedding', d)}
           style={{marginTop:8}}
           itemStyle={{background:'rgba(196,120,138,0.1)', borderColor:'rgba(196,120,138,0.2)', width:65, height:65}}
           numStyle={{color:T.textDark, fontSize:22}}
@@ -244,7 +245,7 @@ export default function WeddingGulzor({ data, invitation, onRespond, sent }) {
         <FloralCorner position='bottom-right' color={T.rosePale} size={110}/>
         <FloralCorner position='bottom-left' color={T.rosePale} size={110}/>
         <SectionTitle color={T.gold}>Marosim sanasi</SectionTitle>
-        <Calendar date={d.date||'2026-06-15'} time={d.time||'18:00'} accentColor={T.rose} textColor={T.textDark} />
+        <Calendar date={d.date} time={d.time} accentColor={T.rose} textColor={T.textDark} />
       </Reveal>
 
       {/* ============ ATIRGULLAR ============ */}

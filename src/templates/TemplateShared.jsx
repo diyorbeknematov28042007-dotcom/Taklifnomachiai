@@ -1,3 +1,4 @@
+import { calendarLabels, parseDateSafe } from '../../shared/dates';
 import { createContext, useContext, useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 
@@ -17,33 +18,30 @@ export function Reveal({ children, className = '', style = {}, delay = 0 }) {
 }
 
 // ==================== COUNTDOWN ====================
-function getCD(ds) {
-  const target = parseDateSafe(ds);
-  if (!target) return { d: 0, h: 0, m: 0, s: 0 };
-  const t = target - new Date();
-  if (t <= 0) return { d: 0, h: 0, m: 0, s: 0 };
-  return { d: Math.floor(t / 864e5), h: Math.floor(t % 864e5 / 36e5), m: Math.floor(t % 36e5 / 6e4), s: Math.floor(t % 6e4 / 1e3) };
-}
-
-// Sana parse helper (Countdown uchun, Calendar dan oldin e'lon qilinadi)
-function parseDateSafe(input) {
-  if (!input) return null;
-  let dt = new Date(input);
-  if (!isNaN(dt.getTime())) return dt;
-  const m = String(input).match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);
-  if (m) { dt = new Date(+m[3], +m[2] - 1, +m[1]); if (!isNaN(dt.getTime())) return dt; }
-  const m2 = String(input).match(/(\d{4})[.\/-](\d{1,2})[.\/-](\d{1,2})/);
-  if (m2) { dt = new Date(+m2[1], +m2[2] - 1, +m2[3]); if (!isNaN(dt.getTime())) return dt; }
-  return null;
+function remaining(date) {
+  // Invitations use the local time of the venue in Uzbekistan.
+  const input = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(date) ? date + '+05:00' : date;
+  const target = parseDateSafe(input);
+  return target ? Math.max(0, target.valueOf() - Date.now()) : 0;
 }
 
 export function Countdown({ date, style = {}, itemStyle = {}, numStyle = {}, lblStyle = {} }) {
-  const [cd, setCd] = useState(getCD(date));
-  useEffect(() => { const iv = setInterval(() => setCd(getCD(date)), 1000); return () => clearInterval(iv); }, [date]);
-  const items = [
-    { v: cd.d, l: 'Kun' }, { v: cd.h, l: 'Soat' },
-    { v: cd.m, l: 'Daqiqa' }, { v: cd.s, l: 'Soniya' },
-  ];
+  const { lang } = useContext(InvitationDisplay);
+  const [t, setTime] = useState(() => remaining(date));
+  useEffect(() => {
+    let timeout;
+    function tick() {
+      const value = remaining(date);
+      setTime(value);
+      if (value > 0) timeout = setTimeout(tick, 1000);
+    }
+    tick();
+    return () => clearTimeout(timeout);
+  }, [date]);
+  if (!t) return null;
+  const units = lang === 'ru' ? ['Дней','Часов','Минут','Секунд'] : ['Kun','Soat','Daqiqa','Soniya'];
+  const items = [t / 864e5, t % 864e5 / 36e5, t % 36e5 / 6e4, t % 6e4 / 1e3]
+    .map((value, index) => ({ v: Math.floor(value), l: units[index] }));
   return (
     <div style={{ display: 'flex', gap: 10, justifyContent: 'center', ...style }}>
       {items.map((c, i) => (
@@ -64,14 +62,9 @@ export function Countdown({ date, style = {}, itemStyle = {}, numStyle = {}, lbl
 }
 
 // ==================== CALENDAR ====================
-const MONTHS = ['', 'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
-const WDAYS = ['Du', 'Se', 'Chor', 'Pay', 'Ju', 'Sha', 'Ya'];
-const DAYNAMES = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
-
-// Sana parse — turli formatlarni qo'llab-quvvatlaydi (Invalid Date crash oldini oladi)
-// parseDateSafe yuqorida e'lon qilingan
-
 export function Calendar({ date, time, accentColor = '#d4a574', textColor = '#3a3a3a' }) {
+  const { lang } = useContext(InvitationDisplay);
+  const WDAYS = lang === 'ru' ? ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] : ['Du','Se','Chor','Pay','Ju','Sha','Ya'];
   const dt = parseDateSafe(date);
   // Sana noto'g'ri bo'lsa — kalendar ko'rsatmaslik (crash o'rniga)
   if (!dt) {
@@ -90,12 +83,12 @@ export function Calendar({ date, time, accentColor = '#d4a574', textColor = '#3a
   let w = Array(Math.max(0, firstDay)).fill(null);
   for (let i = 1; i <= dim; i++) { w.push(i); if (w.length === 7) { weeks.push(w); w = []; } }
   if (w.length) { while (w.length < 7) w.push(null); weeks.push(w); }
-  const dow = DAYNAMES[dt.getDay()];
+  const { day: dow, month } = calendarLabels(dt, lang);
 
   return (
     <div style={{ textAlign: 'center' }}>
       <div style={{ background: '#fff', borderRadius: 20, padding: '26px 18px', maxWidth: 340, margin: '0 auto', boxShadow: '0 4px 30px rgba(0,0,0,0.05)' }}>
-        <div style={{ fontFamily: "'Playfair Display',serif", fontSize: 22 }}>{MONTHS[mo + 1]} {y}</div>
+        <div style={{ fontFamily: "'Playfair Display',serif", fontSize: 22 }}>{month} {y}</div>
         <div style={{ width: 36, height: 3, background: accentColor, borderRadius: 2, margin: '8px auto 14px' }} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 2 }}>
           {WDAYS.map(d => <div key={d} style={{ fontSize: 12, fontWeight: 600, color: '#aaa', padding: '6px 0' }}>{d}</div>)}
@@ -114,7 +107,7 @@ export function Calendar({ date, time, accentColor = '#d4a574', textColor = '#3a
         </div>
       </div>
       {time && <div style={{ fontSize: 19, marginTop: 22, color: textColor }}>
-        {dow} kuni, <b style={{ color: accentColor, fontWeight: 600 }}>{time}</b> da
+        {dow} · <b style={{ color: accentColor, fontWeight: 600 }}>{time}</b>
       </div>}
     </div>
   );

@@ -1,18 +1,19 @@
+import { formatDate } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 import { Reveal, Countdown, MapButtons, RsvpForm, sharedKeyframes } from './TemplateShared';
 
-export default function BirthdayParty({ data, invitation, onRespond, sent }) {
+export default function BirthdayParty({ data, lang, templateId, onRespond, sent }) {
   const d = data || {};
   const [heroOn, setHero] = useState(false);
   const [locRef, locSeen] = useOnScreen();
   const person = d.birthdayPerson || 'Ism';
-  const bdDate = d.birthdayDate || '2026-06-15';
+  const bdDate = d.birthdayDate;
   const F = "'Playfair Display',serif";
   const B = "'Cormorant Garamond',serif";
   const accent = '#ff6b35';
 
-  useEffect(() => { setTimeout(() => setHero(true), 300); }, []);
+  useEffect(() => { setHero(true); }, []);
 
   // Confetti particles
   const confetti = [...Array(14)].map((_, i) => ({
@@ -27,7 +28,7 @@ export default function BirthdayParty({ data, invitation, onRespond, sent }) {
   return (
     <div style={{ fontFamily: B, color: '#2d2d2d', overflowX: 'hidden' }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
+
         ${sharedKeyframes}
         @keyframes confFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}80%{opacity:.7}100%{transform:translateY(100vh) rotate(var(--rot));opacity:0}}
         @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
@@ -36,9 +37,9 @@ export default function BirthdayParty({ data, invitation, onRespond, sent }) {
 
       {/* HERO */}
       <div style={{
-        position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column',
+        position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 24px',
-        background: 'linear-gradient(135deg, #ff9a56 0%, #ff6b35 40%, #e84393 100%)',
+        background: 'linear-gradient(#461c4455, #351531c9), url(/media/edition/b1.webp) center/cover',
         color: '#fff', overflow: 'hidden',
       }}>
         {confetti.map((c, i) => (
@@ -79,11 +80,14 @@ export default function BirthdayParty({ data, invitation, onRespond, sent }) {
         <div style={{ background: '#fff', borderRadius: 20, padding: 28, maxWidth: 340, margin: '0 auto', boxShadow: '0 4px 30px rgba(0,0,0,0.05)' }}>
           <div style={{ fontSize: 40, marginBottom: 8 }}>📅</div>
           <div style={{ fontFamily: F, fontSize: 22, fontWeight: 600, marginBottom: 8 }}>Qachon?</div>
-          <div style={{ fontSize: 18, color: accent, fontWeight: 600 }}>{bdDate}</div>
+          <div style={{ fontSize: 18, color: accent, fontWeight: 600 }}>{formatDate(bdDate, lang, true)}</div>
         </div>
       </Reveal>
 
       {/* LOCATION */}
+      {d.birthdayExtra && <Reveal style={{ padding: '12px 26px 26px', textAlign: 'center', whiteSpace: 'pre-wrap', color: '#604452' }}>
+        {d.birthdayExtra}
+      </Reveal>}
       {d.birthdayAddress && (
         <div ref={locRef} style={{ padding: '40px 20px', textAlign: 'center', background: '#fff8f0' }}>
           <div style={{ fontSize: 36, marginBottom: 10, opacity: locSeen ? 1 : 0, transform: locSeen ? 'scale(1)' : 'scale(0.5)', transition: 'all .6s cubic-bezier(.175,.885,.32,1.275)' }}>📍</div>

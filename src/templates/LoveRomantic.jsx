@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Reveal, RsvpForm, sharedKeyframes } from './TemplateShared';
 
-export default function LoveRomantic({ data, invitation, onRespond, sent, previewMode = false }) {
+export default function LoveRomantic({ data, lang, templateId, onRespond, sent, previewMode = false }) {
   const d = data || {};
   const from = d.loveFrom || 'Men';
   const to = d.loveTo || 'Sen';
@@ -12,16 +12,13 @@ export default function LoveRomantic({ data, invitation, onRespond, sent, previe
   const [stage, setStage] = useState(previewMode ? 3 : 0);
   // 0 = konvert yopiq, 1 = konvert ochilmoqda, 2 = xat chiqmoqda, 3 = to'liq ochildi
 
-  const nextStage = () => {
-    if (stage < 3) setStage(s => s + 1);
-  };
-
+  const night = templateId === 'l2';
+  const say = (uz, ru) => lang === 'ru' ? ru : uz;
   useEffect(() => {
-    if (previewMode) return;
-    // Avtomatik boshlash — 1 soniyadan keyin
-    const t = setTimeout(() => { if (stage === 0) setStage(1); }, 1500);
-    return () => clearTimeout(t);
-  }, [previewMode]);
+    if (stage === 0 || stage >= 3) return;
+    const timer = setTimeout(() => setStage(value => Math.min(3, value + 1)), 560);
+    return () => clearTimeout(timer);
+  }, [stage]);
 
   // Xat matnini qismlarga bo'lish
   const fullText = text || `Seni birinchi ko'rganimda, dunyoda eng go'zal narsani ko'rgandek his qildim.
@@ -35,14 +32,13 @@ Seni sevaman. Doimo.`;
   const lines = fullText.split('\n').filter(l => l.trim());
 
   return (
-    <div onClick={nextStage} style={{
+    <div style={{
       fontFamily: B, color: '#4a2030', overflowX: 'hidden', minHeight: 'min(100svh, 640px)',
-      background: 'linear-gradient(180deg, #2a0a15 0%, #1a0510 100%)',
-      cursor: stage < 3 ? 'pointer' : 'default',
-      userSelect: 'none', WebkitTapHighlightColor: 'transparent',
+      background: night ? '#121836' : '#290b16',
+
     }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
+
         ${sharedKeyframes}
         @keyframes envelopeShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-1deg)}75%{transform:rotate(1deg)}}
         @keyframes flapOpen{0%{transform:rotateX(0)}100%{transform:rotateX(180deg)}}
@@ -57,6 +53,7 @@ Seni sevaman. Doimo.`;
       {/* ============ KONVERT SAHIFASI ============ */}
       {stage < 3 && (
         <div style={{
+          background: night ? 'linear-gradient(#090924aa,#11122ed9),url(/media/edition/l2.webp) center/cover' : 'linear-gradient(#37092188,#2a0a15cc),url(/media/edition/l1.webp) center/cover',
           minHeight: 'min(100svh, 640px)', display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', padding: '40px 24px',
           position: 'relative',
@@ -75,7 +72,7 @@ Seni sevaman. Doimo.`;
             fontFamily: F, fontSize: 14, letterSpacing: 4, textTransform: 'uppercase',
             color: '#e74c6f', opacity: .6, marginBottom: 20,
           }}>
-            {stage === 0 ? 'Maxsus xat' : stage === 1 ? 'Ochilmoqda...' : 'Xatingiz...'}
+            {stage === 0 ? say('Maxsus xat', 'Личное письмо') : stage === 1 ? 'Ochilmoqda...' : 'Xatingiz...'}
           </div>
 
           {/* KONVERT */}
@@ -165,13 +162,10 @@ Seni sevaman. Doimo.`;
             )}
           </div>
 
-          {/* Bosish tavsiyasi */}
-          <div style={{
-            marginTop: 30, fontSize: 13, color: 'rgba(231,76,111,0.4)',
-            fontStyle: 'italic', animation: 'heartFloat 2s ease infinite',
-          }}>
-            {stage === 0 ? '💌 Bosib oching...' : stage === 1 ? '💌 Yana bosing...' : '💌 Xatni o\'qing...'}
-          </div>
+          <button type="button" onClick={() => setStage(stage === 0 && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 1 : 3)}
+            style={{ marginTop:32, padding:'14px 24px', color:'#421d24', background:'#fff3da', borderRadius:30, border:0, fontSize:16, cursor:'pointer' }}>
+            {stage === 0 ? say('Xatni ochish', 'Открыть письмо') : say('O‘qish', 'Читать')}
+          </button>
         </div>
       )}
 
@@ -181,15 +175,15 @@ Seni sevaman. Doimo.`;
           {/* Xat sarlavhasi */}
           <div style={{
             padding: '60px 28px 40px', textAlign: 'center',
-            background: 'linear-gradient(180deg, #2a0a15, #1a0510)',
+            background: night ? 'linear-gradient(#12163677,#121836),url(/media/edition/l2.webp) center/cover' : 'linear-gradient(#37092177,#290b16),url(/media/edition/l1.webp) center/cover',
           }}>
             <div style={{
               fontFamily: F, fontSize: 13, letterSpacing: 4, textTransform: 'uppercase',
-              color: '#e74c6f', opacity: .5, marginBottom: 16,
-            }}>Sevgi xati</div>
+              color: '#fff1d9', opacity: .95, marginBottom: 16,
+            }}>{say('Sevgi xati', 'Письмо о любви')}</div>
 
             <div style={{
-              fontFamily: F, fontSize: 16, color: '#c4788a', fontStyle: 'italic',
+              fontFamily: F, fontSize: 25, color:'#ffedda', fontStyle: 'italic',
               marginBottom: 8,
             }}>{from}</div>
 
@@ -200,7 +194,7 @@ Seni sevaman. Doimo.`;
             </div>
 
             <div style={{
-              fontFamily: F, fontSize: 16, color: '#c4788a', fontStyle: 'italic',
+              fontFamily: F, fontSize: 25, color:'#ffedda', fontStyle: 'italic',
             }}>{to}</div>
           </div>
 
@@ -220,15 +214,15 @@ Seni sevaman. Doimo.`;
               fontFamily: F, fontSize: 20, fontWeight: 600, color: '#6a3040',
               textAlign: 'center', marginBottom: 24,
             }}>
-              Aziz {to},
+              {say('Aziz', 'Для тебя')} {to},
             </div>
 
             {/* Xat matni — har bir qator asta paydo bo'ladi */}
             {lines.map((line, i) => (
               <div key={i} style={{
                 fontFamily: F, fontSize: 17, fontStyle: 'italic', lineHeight: 1.9,
-                color: '#5a3040', textAlign: 'center', marginBottom: 20,
-                animation: `letterFadeIn 0.8s ease ${i * 0.4}s both`,
+                color: night ? '#302955' : '#5a3040', textAlign: 'center', marginBottom: 20,
+                animation: `letterFadeIn 0.8s ease ${Math.min(i * 0.15, 1)}s both`,
                 maxWidth: 320, margin: '0 auto 20px',
               }}>
                 "{line.trim()}"

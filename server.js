@@ -11,7 +11,8 @@ import { verifyTelegramIdentity } from './server/telegram-login.js';
 import { withTemplatePricing } from './shared/template-pricing.js';
 import { invitationData, invitationTitle, requiredFields } from './shared/invitations.js';
 
-import { occasionById, occasionFieldError, occasionErrors } from './shared/occasion-collection.js';
+import { coverFor } from './shared/cover.js';
+import { occasionFieldError, occasionErrors } from './shared/occasion-collection.js';
 
 const app = express();
 const siteUrl = (process.env.SITE_URL ||
@@ -185,16 +186,22 @@ app.post('/api/auth/telegram', rateLimit(30), route(async (req, res) => {
   res.json({ user: profile(user), token: tokenFor(user) });
 }));
 
+// Only return to internal invitation routes after Telegram verifies the browser session.
+function loginDestination(path) {
+  return typeof path === 'string' && /^\/(?:create\/(?:wedding|love|birthday|event)\/[a-zA-Z0-9_-]{1,10}|mine(?:\/[a-z0-9]{5,10}(?:\/edit)?)?)$/.test(path) ? path : '/';
+}
+
 app.get('/api/auth/telegram/start', rateLimit(30), (req, res) => {
   res.set('Cache-Control', 'no-store');
   const clientId = redirectClient(req);
+  const next = loginDestination(req.query.next);
   if (!clientId) return sendError(res, 503, 'Telegram orqali kirish sozlanmoqda.');
   if (req.get('host')?.toLowerCase() !== new URL(callbackOrigin).host) {
-    return res.redirect(303, callbackOrigin + '/api/auth/telegram/start');
+    return res.redirect(303, callbackOrigin + '/api/auth/telegram/start?next=' + encodeURIComponent(next));
   }
   const state = randomBytes(32).toString('base64url');
   const verifier = randomBytes(32).toString('base64url');
-  const signed = jwt.sign({ state, verifier }, process.env.JWT_SECRET, {
+  const signed = jwt.sign({ state, verifier, next }, process.env.JWT_SECRET, {
     algorithm: 'HS256', audience: challengeAudience, expiresIn: '10m',
   });
   res.cookie(webCookie(req, 'taklif_tg_redirect'), signed, { ...cookieOptions(req), maxAge: challengeLifetime });
@@ -246,7 +253,7 @@ app.get('/api/auth/telegram/callback', rateLimit(20), route(async (req, res) => 
     res.cookie(webCookie(req, 'taklif_session'), tokenFor(user, webAudience), {
       ...cookieOptions(req), maxAge: sessionLifetime,
     });
-    return res.redirect(303, '/');
+    return res.redirect(303, loginDestination(pending.next));
   } catch (error) {
     logError('Telegram Login', error);
     return failed();
@@ -343,9 +350,11 @@ app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req
   if (!uidPattern.test(uid) || typeof templateId !== 'string') return sendError(res, 400, 'Taklifnoma ma’lumotlari xato.');
   const fields = invitationData(category, data, templateId);
   if (!fields) return sendError(res, 400, 'Taklifnoma turi topilmadi.');
-  if (publish && requiredFields[category].some(key => !fields[key])) return sendError(res, 400, 'Majburiy maydonlarni to‘ldiring.');
-  const fieldIssue = publish ? occasionFieldError(templateId, fields) : '';
-  if (fieldIssue) return sendError(res, 400, occasionErrors[fieldIssue][0]);
+  if (typeof publish !== 'boolean') return sendError(res, 400, 'Nashr holati xato.');
+  const missing = requiredFields[category].some(key => !fields[key]);
+  if (publish && missing) return sendError(res, 400, 'Majburiy maydonlarni to‘ldiring.');
+  const fieldIssue = occasionFieldError(templateId, fields);
+  if (publish && fieldIssue) return sendError(res, 400, occasionErrors[fieldIssue][0]);
   const [existing] = await sql`SELECT template_id, category FROM invitations WHERE uid = ${uid} AND user_id = ${req.user.id} AND state <> 'deleted'`;
   if ((!existing || existing.template_id !== templateId || existing.category !== category) &&
       !(await sql`SELECT id FROM templates WHERE id = ${templateId} AND category = ${category} AND is_active = true`).length) {
@@ -355,6 +364,7 @@ app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req
   if (custom && (custom.length < 3 || custom.length > 60 || !slugPattern.test(custom))) {
     return sendError(res, 400, 'Havola nomida faqat lotin harflari, raqam va chiziqcha bo‘lsin.');
   }
+  if (custom && !publish) fields.draftSlug = custom;
   const slug = publish ? (custom || category + '-' + uid) : null;
   const link = invitationLink(slug);
   const state = publish ? 'published' : 'draft';
@@ -367,9 +377,12 @@ app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req
       link = COALESCE(invitations.link, EXCLUDED.link),
       state = CASE WHEN EXCLUDED.state = 'published' THEN 'published' ELSE invitations.state END
     WHERE invitations.user_id = EXCLUDED.user_id AND invitations.state <> 'deleted'
+      AND (invitations.state = 'draft' OR ${!missing && !fieldIssue && (publish || !custom)})
     RETURNING *
   `;
-  if (!invitation) return sendError(res, 409, 'Taklifnoma identifikatori band.');
+  if (!invitation) return sendError(res, 409, existing
+    ? 'Mavjud taklifnomani saqlash uchun barcha majburiy maydonlarni to‘ldiring.'
+    : 'Taklifnoma identifikatori band.');
   res.json({ invitation: withInvitationLink(invitation) });
 }));
 
@@ -543,10 +556,7 @@ app.get('/v/:slug', route(async (req, res) => {
   if (!entry) return res.status(404).type('html').send(html);
   const title = escapeHtml((invitationTitle(entry.category, entry.data) || 'Taklifnoma') + ' | Taklifnomachi');
   const link = escapeHtml(invitationLink(entry.slug));
-  const image = escapeHtml(publicInvitationOrigin + (
-    occasionById.get(entry.template_id)?.image
-      ? '/media/occasion/' + occasionById.get(entry.template_id).image + '.webp' : '/og-image.png'
-  ));
+  const image = escapeHtml(publicInvitationOrigin + coverFor(entry.template_id));
   const description = 'Raqamli taklifnomani oching.';
   const tags = [
     '<title>' + title + '</title>',
@@ -562,7 +572,7 @@ app.get('/v/:slug', route(async (req, res) => {
   html = html.replace(/<title>[^<]*<\/title>/i, '')
     .replace(/<meta\s+(?:property="og:[^"]+"|name="(?:twitter:[^"]+|description)")[^>]*>/gi, '')
     .replace(/<script[^>]+telegram\.org\/js\/telegram-web-app\.js[^>]*><\/script>/i, '')
-    .replace('</head>', tags + '\n</head>');
+    .replace('</head>', () => tags + '\n</head>');
   res.set('Cache-Control', 'no-store');
   res.type('html').send(html);
 }));

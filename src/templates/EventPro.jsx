@@ -1,31 +1,34 @@
+import { formatDate } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 import { Reveal, Countdown, MapButtons, RsvpForm, sharedKeyframes } from './TemplateShared';
 
-export default function EventPro({ data, invitation, onRespond, sent }) {
+export default function EventPro({ data, lang, templateId, onRespond, sent }) {
   const d = data || {};
   const [heroOn, setHero] = useState(false);
   const [locRef, locSeen] = useOnScreen();
   const eventName = d.eventName || 'Tadbir';
-  const eventDate = d.time || '2026-06-15';
+  const eventDate = d.time;
   const F = "'Playfair Display',serif";
   const B = "'Cormorant Garamond',serif";
-  const accent = '#2563eb';
+  const accent = templateId === 'e2' ? '#196351' : '#2855a1';
 
-  useEffect(() => { setTimeout(() => setHero(true), 300); }, []);
+  useEffect(() => { setHero(true); }, []);
 
   return (
     <div style={{ fontFamily: B, color: '#1e293b', overflowX: 'hidden' }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
+
         ${sharedKeyframes}
       `}</style>
 
       {/* HERO */}
       <div style={{
-        position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column',
+        position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 24px',
-        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 40%, #334155 100%)',
+        background: templateId === 'e2'
+          ? 'linear-gradient(#11465344, #123330ee), url(/media/edition/e2.webp) center/cover'
+          : 'linear-gradient(#121b3255, #111c32ee), url(/media/edition/e1.webp) center/cover',
         color: '#fff',
       }}>
         <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 100, background: 'linear-gradient(transparent, #f8fafc)' }} />
@@ -63,7 +66,7 @@ export default function EventPro({ data, invitation, onRespond, sent }) {
           <div style={{ textAlign: 'center' }}>
             <div style={{ fontSize: 32, marginBottom: 6 }}>📅</div>
             <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1 }}>Sana</div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: accent, marginTop: 4 }}>{eventDate}</div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: accent, marginTop: 4 }}>{formatDate(eventDate, lang, true)}</div>
           </div>
           {d.address && (
             <div style={{ textAlign: 'center' }}>

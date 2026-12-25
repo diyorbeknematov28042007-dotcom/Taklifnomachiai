@@ -1,18 +1,19 @@
+import { formatDate } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 import { Reveal, Countdown, MapButtons, RsvpForm, sharedKeyframes } from './TemplateShared';
 
-export default function BirthdayKids({ data, invitation, onRespond, sent }) {
+export default function BirthdayKids({ data, lang, templateId, onRespond, sent }) {
   const d = data || {};
   const [heroOn, setHero] = useState(false);
   const [locRef, locSeen] = useOnScreen();
   const person = d.birthdayPerson || 'Ism';
-  const bdDate = d.birthdayDate || '2026-06-15';
+  const bdDate = d.birthdayDate;
   const F = "'Playfair Display',serif";
   const B = "'Cormorant Garamond',serif";
-  const accent = '#e84393';
+  const accent = '#a62762';
 
-  useEffect(() => { setTimeout(() => setHero(true), 300); }, []);
+  useEffect(() => { setHero(true); }, []);
 
   const balloons = ['🎈','🎈','🎈','🎈','🎈','🎈'];
   const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#e84393','#c084fc'];
@@ -20,7 +21,7 @@ export default function BirthdayKids({ data, invitation, onRespond, sent }) {
   return (
     <div style={{ fontFamily: B, color: '#2d2d2d', overflowX: 'hidden' }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap');
+
         ${sharedKeyframes}
         @keyframes floatBalloon{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-20px) rotate(3deg)}}
         @keyframes starSpin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.2)}100%{transform:rotate(360deg) scale(1)}}
@@ -28,7 +29,7 @@ export default function BirthdayKids({ data, invitation, onRespond, sent }) {
 
       {/* HERO */}
       <div style={{
-        position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column',
+        position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 24px',
         background: 'linear-gradient(180deg, #ffeef8 0%, #fff0f6 30%, #fce4ec 100%)',
         color: '#2d2d2d', overflow: 'hidden',
@@ -37,14 +38,14 @@ export default function BirthdayKids({ data, invitation, onRespond, sent }) {
         {balloons.map((b, i) => (
           <div key={i} style={{
             position: 'absolute', fontSize: 32,
-            left: (10 + i * 15) + '%', top: (15 + (i % 3) * 20) + '%',
+            left: (i % 2 ? 86 : 3) + '%', top: (10 + Math.floor(i / 2) * 15) + '%',
             animation: `floatBalloon ${3 + i * 0.5}s ease-in-out ${i * 0.3}s infinite`,
             opacity: 0.5, filter: `hue-rotate(${i * 50}deg)`,
           }}>{b}</div>
         ))}
 
         <div style={{ opacity: heroOn ? 1 : 0, transform: heroOn ? 'translateY(0) scale(1)' : 'translateY(30px) scale(0.9)', transition: 'all 1s ease', position: 'relative', zIndex: 1 }}>
-          <div style={{ fontSize: 64, marginBottom: 8 }}>🎁</div>
+          <img src="/media/edition/b2.webp" width="170" height="170" alt="" style={{ borderRadius:'50%', border:'6px solid white', marginBottom: 12 }} />
           <div style={{ fontSize: 11, letterSpacing: 4, textTransform: 'uppercase', color: accent, fontWeight: 600, marginBottom: 12 }}>Tug'ilgan kun bayramiga</div>
           <div style={{ fontFamily: F, fontSize: 36, fontWeight: 700, color: '#2d2d2d', lineHeight: 1.15 }}>
             {person}
@@ -73,11 +74,14 @@ export default function BirthdayKids({ data, invitation, onRespond, sent }) {
         <div style={{ background: 'linear-gradient(135deg, #ffeef8, #fff0f6)', borderRadius: 20, padding: 28, maxWidth: 340, margin: '0 auto' }}>
           <div style={{ fontSize: 40, marginBottom: 8 }}>🗓</div>
           <div style={{ fontFamily: F, fontSize: 22, fontWeight: 600, marginBottom: 8 }}>Qachon?</div>
-          <div style={{ fontSize: 18, color: accent, fontWeight: 600 }}>{bdDate}</div>
+          <div style={{ fontSize: 18, color: accent, fontWeight: 600 }}>{formatDate(bdDate, lang, true)}</div>
         </div>
       </Reveal>
 
       {/* LOCATION */}
+      {d.birthdayExtra && <Reveal style={{ padding: '12px 26px 26px', textAlign: 'center', whiteSpace: 'pre-wrap', color: '#604452' }}>
+        {d.birthdayExtra}
+      </Reveal>}
       {d.birthdayAddress && (
         <div ref={locRef} style={{ padding: '40px 20px', textAlign: 'center', background: '#fff' }}>
           <div style={{ fontSize: 36, marginBottom: 10, opacity: locSeen ? 1 : 0, transform: locSeen ? 'scale(1)' : 'scale(0.5)', transition: 'all .6s cubic-bezier(.175,.885,.32,1.275)' }}>🏠</div>

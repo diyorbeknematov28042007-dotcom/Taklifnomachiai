@@ -1,3 +1,4 @@
+import { editionById, editionFields } from './editions.js';
 import { occasionById } from './occasion-collection.js';
 
 export const requiredFields = {
@@ -28,7 +29,9 @@ export function invitationData(category, input, templateId) {
   if (!Object.hasOwn(requiredFields, category) || !input || typeof input !== 'object' || Array.isArray(input)) return null;
   const template = occasionById.get(templateId);
   if (template && template.category !== category) return null;
-  const custom = (template?.fields || []).map(field => field.key);
+  const edition = editionById.get(templateId);
+  if (edition && edition.category !== category) return null;
+  const custom = (template?.fields || editionFields(edition)).map(field => field.key);
   return Object.fromEntries(
     [...requiredFields[category], ...extraFields[category], ...custom]
       .filter(key => typeof input[key] === 'string')

@@ -11,9 +11,17 @@ Telegram Mini App orqali to‘y, tug‘ilgan kun, tadbir va dil izhori uchun tak
 
 ## Shablonlar galereyasi
 
-`/showcase` yo‘li PostgreSQL yoki Telegram sessiyasisiz namunalarni ko‘rsatadi. Taklifnoma yaratish Mini App katalogi orqali amalga oshiriladi. Gulzor, Parijdagi tun, Ochiq osmon va Oy shu’lasi shablonlarini Mini App katalogiga qo‘shish uchun `schema.sql` dan keyin `sql/enable-editorial-templates.sql` ni qo‘llang. Fayl mavjud shablonlarga kiritilgan tahrirlarni saqlaydi.
+`/showcase` sahifasi bazaga ulanmasdan ochiladi. 83 ta shablonning 30 tasi to‘y, 28 tasi dil izhori, 12 tasi tug‘ilgan kun va 13 tasi boshqa tadbirlar uchun. Foydalanuvchi tanlagan shablon saytga Telegram orqali kirgach ochiladi. Ilova ichida Telegram Mini App sessiyasi ishlatiladi.
 
-Yangi 20 ta To‘y va Dil izhori shablonlari `/showcase` galereyasida ko‘rinadi. Ularni yaratish katalogida faollashtirish uchun yangi kod joylashtirilgan muhitning bazasida `sql/enable-occasion-collection.sql` faylini ishlating. Fayl qayta ishlatilganda mavjud yozuvlarni qayta yaratmaydi. Ommaviy havolalar `/v/<slug>` ko‘rinishida. Jonli domen boshqacha bo‘lsa, Vercel’da `INVITATION_BASE_URL` ni belgilang.
+Yangi bazada `schema.sql` dan keyin quyidagi fayllarni tartib bilan qo‘llang.
+
+1. `sql/enable-editorial-templates.sql`
+2. `sql/enable-occasion-collection.sql`
+3. `sql/enable-studio-editions.sql`
+
+Mavjud bazaga yangi 50 ta dizayn uchun oxirgi fayl yetarli. Skript avvalgi yozuvlarni saqlaydi. Shablon ma’lumotlari `shared/editions.js` da, narxlar va Telegram Stars hisobi `shared/template-pricing.js` da. To‘lov undirilmaydi.
+
+Tanlangan sevimlilar va avtomatik qoralamalar qurilmada saqlanadi. Qoralamani tugma orqali saqlash uni akkauntga ham yozadi. Nashrdan so‘ng mehmonlar `/v/<slug>` manzili orqali taklifnomani ochadi. Domen uchun `INVITATION_BASE_URL` ni belgilang. Yangi shablonlarda hisoblagich va Google Calendar vaqti O‘zbekiston vaqti bilan beriladi.
 
 ## Saytga Telegram Redirect URI orqali kirish
 

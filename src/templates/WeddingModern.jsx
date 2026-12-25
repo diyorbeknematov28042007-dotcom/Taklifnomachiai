@@ -1,3 +1,4 @@
+import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 import { Reveal, Countdown, Calendar, MapButtons, BankCard, RsvpForm, sharedKeyframes } from './TemplateShared';
@@ -106,7 +107,7 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
   const [locRef, locSeen] = useOnScreen();
   const [giftRef, giftSeen] = useOnScreen();
 
-  useEffect(() => { setTimeout(() => setHero(true), 400); }, []);
+  useEffect(() => { setHero(true); }, []);
 
   return (
     <div style={{ fontFamily: T.body, color: T.textDark, overflowX: 'hidden' }}>
@@ -117,9 +118,9 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
 
       {/* ============ HERO — Islomiy masjid rasmli ============ */}
       <div style={{
-        position:'relative', minHeight:'100vh', display:'flex', flexDirection:'column',
+        position:'relative', minHeight: 'min(100svh, 700px)', display:'flex', flexDirection:'column',
         alignItems:'center', justifyContent:'center', textAlign:'center', padding:'40px 24px',
-        background:`linear-gradient(180deg, rgba(15,40,24,0.5) 0%, rgba(26,60,42,0.75) 50%, rgba(15,40,24,0.92) 100%), url('https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=800&q=80') center top/cover`,
+        background:`linear-gradient(180deg, rgba(15,40,24,0.5) 0%, rgba(26,60,42,0.75) 50%, rgba(15,40,24,0.92) 100%), url('/media/edition/w2.webp') center top/cover`,
         color:T.textLight, overflow:'hidden',
       }}>
         <div style={{position:'absolute',bottom:0,left:0,right:0,height:100,background:`linear-gradient(transparent,${T.green})`}}/>
@@ -159,7 +160,7 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
       {/* ============ COUNTDOWN — Yashil fon ============ */}
       <div style={{background:T.green, padding:'40px 24px', textAlign:'center'}}>
         <SectionTitle color={T.gold}><span style={{color:T.goldLight}}>To'y marosimigacha</span></SectionTitle>
-        <Countdown date={d.date||'2026-06-15'}
+        <Countdown date={eventTime('wedding', d)}
           style={{marginTop:8}}
           itemStyle={{background:'rgba(201,168,76,0.12)', borderColor:'rgba(201,168,76,0.3)', width:65, height:65}}
           numStyle={{color:T.gold, fontSize:22}}
@@ -184,7 +185,7 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
         <FloralCorner position='top-right' color={T.goldDim} size={100}/>
         <FloralCorner position='top-left' color={T.goldDim} size={100}/>
         <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Marosim sanasi</span></SectionTitle>
-        <Calendar date={d.date||'2026-06-15'} time={d.time||'18:00'} accentColor={T.green} textColor={T.textDark} />
+        <Calendar date={d.date} time={d.time} accentColor={T.green} textColor={T.textDark} />
       </Reveal>
 
       {/* ============ LOKATSIYA — Krem fon ============ */}

@@ -1,3 +1,4 @@
+import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 import { Reveal, Countdown, Calendar, MapButtons, BankCard, RsvpForm, sharedKeyframes } from './TemplateShared';
@@ -116,7 +117,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
   const [locRef, locSeen] = useOnScreen();
   const [giftRef, giftSeen] = useOnScreen();
 
-  useEffect(() => { setTimeout(() => setHero(true), 500); }, []);
+  useEffect(() => { setHero(true); }, []);
 
   return (
     <div style={{ fontFamily: T.body, color: T.textDark, overflowX: 'hidden' }}>
@@ -130,9 +131,9 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
 
       {/* ============ HERO — Ko'l va oq qu ============ */}
       <div style={{
-        position:'relative', minHeight:'100vh', display:'flex', flexDirection:'column',
+        position:'relative', minHeight: 'min(100svh, 700px)', display:'flex', flexDirection:'column',
         alignItems:'center', justifyContent:'center', textAlign:'center', padding:'40px 24px',
-        background:`linear-gradient(180deg, rgba(30,51,40,0.4) 0%, rgba(42,61,42,0.55) 40%, rgba(30,51,40,0.85) 100%), url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&q=80') center/cover`,
+        background:`linear-gradient(180deg, rgba(30,51,40,0.4) 0%, rgba(42,61,42,0.55) 40%, rgba(30,51,40,0.85) 100%), url('/media/edition/w3.webp') center/cover`,
         color:T.textLight, overflow:'hidden',
       }}>
         {/* Patlar tushmoqda */}
@@ -175,7 +176,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
       {/* ============ COUNTDOWN — Yashil fon ============ */}
       <div style={{background:T.greenDark, padding:'40px 24px', textAlign:'center'}}>
         <SectionTitle color={T.gold}><span style={{color:T.goldLight}}>To'y kunigacha</span></SectionTitle>
-        <Countdown date={d.date||'2026-06-15'}
+        <Countdown date={eventTime('wedding', d)}
           style={{marginTop:8}}
           itemStyle={{background:'rgba(196,168,85,0.1)', borderColor:'rgba(196,168,85,0.25)', width:65, height:65}}
           numStyle={{color:T.gold, fontSize:22}}
@@ -203,7 +204,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
         <FloralCorner position='top-right' color={T.goldDim} size={110}/>
         <FloralCorner position='top-left' color={T.goldDim} size={110}/>
         <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Marosim sanasi</span></SectionTitle>
-        <Calendar date={d.date||'2026-06-15'} time={d.time||'18:00'} accentColor={T.green} textColor={T.textDark} />
+        <Calendar date={d.date} time={d.time} accentColor={T.green} textColor={T.textDark} />
       </Reveal>
 
       {/* Wave transition */}

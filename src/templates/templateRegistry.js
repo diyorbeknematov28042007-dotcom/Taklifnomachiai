@@ -1,7 +1,9 @@
 import { lazy } from 'react';
+import { editionById } from '../../shared/editions';
 import { occasionById } from '../../shared/occasion-collection';
 
 // Lazy load — har bir shablon faqat kerak bo'lganda yuklanadi
+const Edition = lazy(() => import('./Edition'));
 const OccasionCollection = lazy(() => import('./OccasionCollection'));
 const WeddingClassic = lazy(() => import('./WeddingClassic'));
 const WeddingModern = lazy(() => import('./WeddingModern'));
@@ -52,6 +54,7 @@ const categoryFallback = {
  * @returns {React.LazyComponent}
  */
 export function getTemplateComponent(templateId, category) {
+  if (editionById.get(templateId)?.category === category) return Edition;
   if (occasionById.get(templateId)?.category === category) return OccasionCollection;
   return registry[templateId] || categoryFallback[category] || null;
 }

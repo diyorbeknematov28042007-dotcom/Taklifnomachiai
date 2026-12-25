@@ -1,3 +1,4 @@
+import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 import { Reveal, Countdown, Calendar, MapButtons, BankCard, RsvpForm, sharedKeyframes } from './TemplateShared';
@@ -80,7 +81,7 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
   const [locRef, locSeen] = useOnScreen();
   const [giftRef, giftSeen] = useOnScreen();
 
-  useEffect(() => { setTimeout(() => setHero(true), 400); }, []);
+  useEffect(() => { setHero(true); }, []);
 
   return (
     <div style={{ fontFamily: T.fontBody, color: T.textDark, overflowX: 'hidden', WebkitFontSmoothing: 'antialiased' }}>
@@ -92,9 +93,9 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
 
       {/* HERO */}
       <div style={{
-        position: 'relative', minHeight: '100vh', display: 'flex', flexDirection: 'column',
+        position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 20px',
-        background: 'linear-gradient(180deg, rgba(42,31,22,0.3) 0%, rgba(42,31,22,0.6) 50%, rgba(42,31,22,0.85) 100%), url(\'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80\') center/cover',
+        background: 'linear-gradient(180deg, rgba(42,31,22,0.3) 0%, rgba(42,31,22,0.6) 50%, rgba(42,31,22,0.85) 100%), url(\'/media/edition/w1.webp\') center/cover',
         color: T.textLight,
       }}>
         {/* Dekorativ doiralar */}
@@ -119,7 +120,7 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
           </div>
           <div style={{ width:40, height:1, background:T.accentLight, margin:'20px auto 14px', opacity:.4 }}/>
           <div style={{ fontSize: 16, fontStyle: 'italic', opacity: .7, letterSpacing: 1 }}>Baxt to'yimizga taklif etamiz</div>
-          <Countdown date={d.date || '2026-06-15'} style={{ marginTop: 28, position: 'relative', zIndex: 1 }}
+          <Countdown date={eventTime('wedding', d)} style={{ marginTop: 28, position: 'relative', zIndex: 1 }}
             itemStyle={{ background:'rgba(212,165,116,0.15)', borderColor:'rgba(212,165,116,0.3)' }}
             numStyle={{ color:T.accentLight }} />
         </div>
@@ -147,7 +148,7 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
 
       {/* CALENDAR */}
       <Reveal style={{ padding: '50px 20px', background: T.bgColor }}>
-        <Calendar date={d.date || '2026-06-15'} time={d.time || '18:00'} accentColor={T.accent} textColor={T.textDark} />
+        <Calendar date={d.date} time={d.time} accentColor={T.accent} textColor={T.textDark} />
       </Reveal>
 
       {/* LOCATION */}

@@ -1,3 +1,5 @@
+import { editionById } from './editions.js';
+
 const minimumPrice = 19000;
 const minimumStars = 90;
 
@@ -16,7 +18,7 @@ const prices = new Map(Object.entries(pricesByTier).flatMap(([price, ids]) =>
 
 export function withTemplatePricing(template) {
   const configuredPrice = Number(template.price);
-  const price = prices.get(template.id) ?? (
+  const price = editionById.get(template.id)?.price ?? prices.get(template.id) ?? (
     Number.isSafeInteger(configuredPrice) && configuredPrice >= minimumPrice ? configuredPrice : minimumPrice
   );
   const stars = Math.round((price / minimumPrice) * (minimumStars / 5)) * 5;

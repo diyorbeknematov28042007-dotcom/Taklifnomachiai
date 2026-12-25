@@ -1,3 +1,4 @@
+import { editionById, editions } from '../../shared/editions.js';
 import { withTemplatePricing } from '../../shared/template-pricing.js';
 import { occasionCollection, occasionById } from '../../shared/occasion-collection.js';
 
@@ -21,7 +22,7 @@ const classics = presets.map(([id, category, name_uz, name_ru, paper, ink, motif
   id, category, name_uz, name_ru, paper, ink, motif, sample_data,
 }));
 
-export const sampleCatalog = [...occasionCollection, ...classics].map(withTemplatePricing);
+export const sampleCatalog = [...editions, ...occasionCollection, ...classics].map(withTemplatePricing);
 
 export const sampleById = new Map(sampleCatalog.map(template => [template.id, template]));
 
@@ -33,7 +34,11 @@ export function templatePalette(template) {
 }
 
 export function sampleInvitation(template, say) {
+  const edition = editionById.get(template.id);
   const data = template.sample_data || {};
+  const isEvent = template.category === 'event';
+  const isBirthday = template.category === 'birthday';
+  const occasionName = edition && say(edition.name_uz, edition.name_ru);
   const collection = occasionById.get(template.id);
   const date = new Date();
   date.setDate(date.getDate() + 42);
@@ -47,14 +52,40 @@ export function sampleInvitation(template, say) {
   };
   return {
     ...collection?.sampleFields, ...dateSample[template.id],
+    ...(edition && {
+      highlight: say(edition.highlight.example, edition.highlight.exampleRu),
+      ...(edition.category === 'love'
+        ? { togetherSince: '2024-05-17' }
+        : { program: sampleProgram(template, say) }),
+    }),
     groomName: data.name1 || 'Aziz', brideName: data.name2 || 'Madina',
-    date: localDate, time: template.category === 'event' ? localDate + 'T18:00' : '18:00',
+    date: localDate, time: isEvent ? localDate + (template.id === 'e10' ? 'T06:00' : 'T18:00') : '18:00',
     venueName: 'Visol', address: data.loc || 'Toshkent',
-    mainText: say('Sizni to‘yimizga taklif qilamiz!', 'Приглашаем вас на нашу свадьбу!'),
-    birthdayPerson: data.person || 'Aziza', birthdayDate: localDate + 'T18:00', birthdayAddress: 'Toshkent',
-    birthdayText: say('Birga nishonlaymiz!', 'Отпразднуем вместе!'), eventName: data.name || 'IT Conference',
-    eventDesc: data.sub || say('Birga uchrashamiz, suhbatlashamiz va yangi g‘oyalar bilan tanishamiz.', 'Встретимся, пообщаемся и познакомимся с новыми идеями.'),
+    mainText: suggestedText('wedding', say),
+    birthdayPerson: data.person || (isBirthday && template.id === 'b3' ? 'Asal' : 'Aziza'), birthdayDate: localDate + 'T18:00', birthdayAddress: 'Toshkent',
+    birthdayText: suggestedText('birthday', say), eventName: data.name || occasionName || 'IT Conference',
+    eventDesc: data.sub || suggestedText('event', say),
     loveFrom: data.from || 'Jasur', loveTo: data.to || 'Madina',
-    loveText: data.text || say('Sen bilan eng oddiy kunlar ham esda qolarli. Hayotimda borligingdan xursandman.', 'С тобой даже самые обычные дни становятся особенными. Я рад, что ты есть в моей жизни.'),
+    loveText: data.text || suggestedText('love', say),
   };
+}
+
+export function suggestedText(category, say) {
+  const messages = {
+    wedding: ['Azizlarimiz, yangi hayotga ilk qadamimizni siz bilan birga qo‘yishni istaymiz. Nikoh to‘yimizga marhamat!', 'Дорогие гости, приглашаем вас разделить с нами радость нашей свадьбы!'],
+    birthday: ['Tug‘ilgan kunimda eng yaqinlarimni bir dasturxon atrofida ko‘rishni istayman. Sizni kutaman!', 'В день рождения хочется собрать за столом самых близких. Жду вас!'],
+    event: ['Uchrashuvimizga marhamat! Siz bilan ko‘rishishdan mamnun bo‘lamiz.', 'Приглашаем вас на встречу! Будем рады видеть вас.'],
+    love: ['Kunim qanday o‘tmasin, seni ko‘rsam ko‘nglim joyiga tushadi. Borliging uchun rahmat.', 'Как бы ни прошёл день, рядом с тобой мне спокойно. Спасибо, что ты есть.'],
+  };
+  return say(...messages[category]);
+}
+
+export function sampleProgram(template, say) {
+  if (template.id === 'e10') return say('06:00 — Nahorgi osh\n07:30 — Duo', '06:00 — Утренний плов\n07:30 — Благословение');
+  const program = {
+    wedding: ['18:00 — Mehmonlarni kutib olish\n18:30 — Nikoh marosimi\n19:00 — Bazm', '18:00 — Сбор гостей\n18:30 — Церемония\n19:00 — Ужин'],
+    event: ['18:00 — Uchrashuv\n18:30 — Asosiy dastur', '18:00 — Сбор гостей\n18:30 — Основная программа'],
+    birthday: ['18:00 — Mehmonlar kelishi\n19:00 — Bayram torti', '18:00 — Встреча гостей\n19:00 — Праздничный торт'],
+  };
+  return say(...program[template.category]);
 }

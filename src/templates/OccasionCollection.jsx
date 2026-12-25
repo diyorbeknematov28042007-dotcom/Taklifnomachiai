@@ -1,3 +1,5 @@
+import { formatDate as dateLabel } from '../../shared/dates';
+import { coverFor } from '../../shared/cover';
 import { useState } from 'react';
 import { Archive, CalendarDays, ChevronDown, Clapperboard, Gem, Heart, Hourglass, MapPin, Sparkles, Star } from 'lucide-react';
 import { occasionById } from '../../shared/occasion-collection';
@@ -8,27 +10,9 @@ const lines = (text, limit) => typeof text === 'string'
   ? text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, limit) : [];
 const label = (lang, uz, ru) => lang === 'ru' ? ru : uz;
 
-const monthNames = {
-  uz: ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'],
-  ru: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
-};
-
-function dateLabel(date, lang, includeTime = false) {
-  if (!date) return '';
-  const value = new Date(date.length === 10 ? date + 'T12:00:00' : date);
-  if (Number.isNaN(value.getTime())) return date;
-  const month = monthNames[lang === 'ru' ? 'ru' : 'uz'][value.getMonth()];
-  const day = value.getDate();
-  const year = value.getFullYear();
-  const formatted = lang === 'ru' ? day + ' ' + month + ' ' + year : day + '-' + month + ', ' + year;
-  if (!includeTime) return formatted;
-  const clock = [value.getHours(), value.getMinutes()].map(part => String(part).padStart(2, '0')).join(':');
-  return formatted + ' · ' + clock;
-}
-
 function Art({ template }) {
   return <>
-    {template.image && <img className="occ-art" src={artUrl(template.image)} alt="" decoding="async" />}
+    <img className="occ-art" src={coverFor(template.id)} alt="" decoding="async" />
     <div className="occ-art-wash" aria-hidden="true" />
   </>;
 }
@@ -76,8 +60,8 @@ function WeddingCover({ template, data, lang, open, toggle }) {
 }
 
 function Wedding({ template, data, lang, ...props }) {
-  const [open, setOpen] = useState(!template.open);
-  const program = lines(data.weddingProgram, 10);
+  const [open, setOpen] = useState(props.previewMode || !template.open);
+  const program = lines(data.weddingProgram);
   const details = <>
     {(data.date || data.time) && <div><CalendarDays size={20} aria-hidden="true" /><div><strong>{label(lang, 'Sana va vaqt', 'Дата и время')}</strong>
       <p>{[dateLabel(data.date, lang), data.time].filter(Boolean).join(' · ')}</p></div></div>}
@@ -162,12 +146,12 @@ function LoveStory({ template, data, lang }) {
           <p>{data.datePlace}</p>{data.dateTime && <p>{dateLabel(data.dateTime, lang, true)}</p>}
         </RevealNote>{letter}</>;
     case 'film':
-      return <><ol className="occ-filmstrip">{lines(data.filmFrames, 8).map((frame, index) => <li key={index}>
+      return <><ol className="occ-filmstrip">{lines(data.filmFrames).map((frame, index) => <li key={index}>
         <span><Clapperboard size={19} aria-hidden="true" />{translate('Kadr ', 'Кадр ') + (index + 1)}</span><p>{frame}</p>
       </li>)}</ol>{letter}</>;
     case 'stars':
       return <div className="occ-star-notes">
-        {lines(data.starWishes, 8).map((wish, index) => <RevealNote key={index} title={<><Star size={18} aria-hidden="true" />{translate('Yulduz ', 'Звезда ') + (index + 1)}</>}><p>{wish}</p></RevealNote>)}
+        {lines(data.starWishes).map((wish, index) => <RevealNote key={index} title={<><Star size={18} aria-hidden="true" />{translate('Yulduz ', 'Звезда ') + (index + 1)}</>}><p>{wish}</p></RevealNote>)}
         <RevealNote title={<><Sparkles size={18} aria-hidden="true" />{translate('Oxirgi yulduz', 'Последняя звезда')}</>}>{letter}</RevealNote>
       </div>;
     case 'future':

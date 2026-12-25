@@ -23,3 +23,7 @@
 .ed-letter h1 { font-size: clamp(34px,10vw,58px); line-height: 1.05; }
 .ed-letter-text { font: 500 clamp(20px,6vw,27px)/1.45 'Cormorant Garamond',Georgia,serif; text-align: start; }
 .ed-signature { font: italic 600 26px 'Playfair Display',Georgia,serif; text-align: end; }
+
+.editorial-photo { display:block; width:min(76%,320px); margin:0 auto 22px; border-radius:50% 50% 6px 6px; aspect-ratio:1.28; object-fit:cover; }
+.ed-air-hero:has(.editorial-photo) { display:block; }
+.moon-photo { border-radius:50%; aspect-ratio:1; width:min(62%,250px); box-shadow: 0 0 50px #ffdc891a; }

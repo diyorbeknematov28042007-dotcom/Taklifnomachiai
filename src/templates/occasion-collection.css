@@ -10,7 +10,7 @@
 }
 .occ-art, .occ-art-wash { position: absolute; z-index: -2; width: 100%; height: 100%; inset: 0; }
 .occ-art { object-fit: cover; }
-.occ-art-wash { z-index: -1; background: color-mix(in srgb, var(--occ-paper) 82%, transparent); }
+.occ-art-wash { z-index: -1; background: linear-gradient(color-mix(in srgb, var(--occ-paper) 25%, transparent),color-mix(in srgb, var(--occ-paper) 89%, transparent) 56%); }
 .occ-cover-frame { position: absolute; inset: 13px; border: 1px solid; opacity: .45; pointer-events: none; }
 .occ-cover-inner { width: 100%; max-width: 640px; display: grid; justify-items: center; gap: 14px; position: relative; }
 .occ-cover h1 { font: 600 clamp(33px, 9.8vw, 75px)/1.06 var(--occ-serif); letter-spacing: -.035em; }

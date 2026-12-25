@@ -1,3 +1,4 @@
+import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
 import { Reveal, Countdown, Calendar, MapButtons, BankCard, RsvpForm, sharedKeyframes } from './TemplateShared';
@@ -93,7 +94,7 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
   const [locRef, locSeen] = useOnScreen();
   const [giftRef, giftSeen] = useOnScreen();
 
-  useEffect(() => { setTimeout(() => setHero(true), 500); }, []);
+  useEffect(() => { setHero(true); }, []);
 
   return (
     <div style={{ fontFamily: T.body, color: T.textLight, overflowX: 'hidden', background: T.bg }}>
@@ -107,9 +108,9 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
 
       {/* ============ HERO — Parij tuni + yomg'ir ============ */}
       <div style={{
-        position:'relative', minHeight:'100vh', display:'flex', flexDirection:'column',
+        position:'relative', minHeight: 'min(100svh, 700px)', display:'flex', flexDirection:'column',
         alignItems:'center', justifyContent:'center', textAlign:'center', padding:'40px 24px',
-        background:`linear-gradient(180deg, rgba(26,21,32,0.3) 0%, rgba(26,21,32,0.5) 40%, rgba(26,21,32,0.88) 100%), url('https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800&q=80') center/cover`,
+        background:`linear-gradient(180deg, rgba(26,21,32,0.3) 0%, rgba(26,21,32,0.5) 40%, rgba(26,21,32,0.88) 100%), url('/media/edition/w5.webp') center/cover`,
         color:T.textLight, overflow:'hidden',
       }}>
         {/* Yomg'ir */}
@@ -155,7 +156,7 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
       {/* ============ COUNTDOWN — Qorong'u ============ */}
       <div style={{background:T.bg, padding:'40px 24px', textAlign:'center'}}>
         <SectionTitle light color={T.gold}>To'y marosimigacha</SectionTitle>
-        <Countdown date={d.date||'2026-06-15'}
+        <Countdown date={eventTime('wedding', d)}
           style={{marginTop:8}}
           itemStyle={{background:'rgba(212,160,96,0.08)', borderColor:'rgba(212,160,96,0.2)', width:65, height:65}}
           numStyle={{color:T.goldLight, fontSize:22}}
@@ -165,7 +166,7 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
 
       {/* ============ MATN — Tungi manzara ============ */}
       <Reveal style={{padding:'50px 24px', textAlign:'center', position:'relative', overflow:'hidden',
-        background:`linear-gradient(180deg, ${T.bg}, rgba(34,28,40,0.95)), url('https://images.unsplash.com/photo-1504006833117-8886a355efbf?w=600&q=60') center/cover`}}>
+        background:`linear-gradient(180deg, ${T.bg}, rgba(34,28,40,0.95)), url('/media/edition/w5.webp') center/cover`}}>
         <p style={{fontSize:18, fontStyle:'italic', lineHeight:1.8, color:T.textGlow, maxWidth:300, margin:'0 auto', fontFamily:T.font, position:'relative', zIndex:1}}>
           {d.mainText||'"Qalblarimiz bir, yo\'limiz bir, bugun boshlangan bu sevgi abadiy bo\'lsin."'}
         </p>
@@ -177,7 +178,7 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
       {/* ============ KALENDAR — Iliq fon ============ */}
       <Reveal style={{padding:'50px 20px', background:T.bgWarm}}>
         <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Marosim sanasi</span></SectionTitle>
-        <Calendar date={d.date||'2026-06-15'} time={d.time||'18:00'} accentColor={T.rose} textColor={T.textDark} />
+        <Calendar date={d.date} time={d.time} accentColor={T.rose} textColor={T.textDark} />
       </Reveal>
 
       {/* ============ LOKATSIYA — Qorong'u ============ */}
