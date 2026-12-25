@@ -1,3 +1,4 @@
+import CoverScene from './CoverScene';
 import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
@@ -84,7 +85,7 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
   useEffect(() => { setHero(true); }, []);
 
   return (
-    <div style={{ fontFamily: T.fontBody, color: T.textDark, overflowX: 'hidden', WebkitFontSmoothing: 'antialiased' }}>
+    <div className="classic-invite" style={{ fontFamily: T.fontBody, color: T.textDark, overflowX: 'hidden', WebkitFontSmoothing: 'antialiased' }}>
       <style>{`
         ${sharedKeyframes}
         @keyframes floatSlow{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -92,19 +93,14 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
       `}</style>
 
       {/* HERO */}
-      <div style={{
+      <div className="classic-hero" style={{
         position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 20px',
         background: 'linear-gradient(180deg, rgba(42,31,22,0.3) 0%, rgba(42,31,22,0.6) 50%, rgba(42,31,22,0.85) 100%), url(\'/media/edition/w1.webp\') center/cover',
         color: T.textLight,
       }}>
-        {/* Dekorativ doiralar */}
-        <div style={{ position:'absolute', top:'8%', left:'-5%', width:200, height:200, borderRadius:'50%', border:`1px solid rgba(212,165,116,0.08)` }}/>
-        <div style={{ position:'absolute', bottom:'12%', right:'-8%', width:280, height:280, borderRadius:'50%', border:`1px solid rgba(212,165,116,0.06)` }}/>
-        <div style={{ position:'absolute', top:'20%', right:'10%', width:60, height:60, borderRadius:'50%', border:`1px solid rgba(212,165,116,0.05)` }}/>
-
-        <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 120, background: `linear-gradient(transparent,${T.bgColor})` }} />
-        <div style={{ opacity: heroOn ? 1 : 0, transform: heroOn ? 'translateY(0)' : 'translateY(30px)', transition: 'all 1.2s ease', position:'relative', zIndex:1 }}>
+        <CoverScene />
+        <div className="classic-glass" style={{ opacity: heroOn ? 1 : 0, transform: heroOn ? 'translateY(0)' : 'translateY(30px)', transition: 'all 1.2s ease', position:'relative', zIndex:1 }}>
           <div style={{ animation:'floatSlow 4s ease-in-out infinite', marginBottom:16 }}>
             <RingsShape size={52} color={T.accentLight} />
           </div>
@@ -130,7 +126,7 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
       </div>
 
       {/* LOVE LETTER */}
-      <Reveal style={{ padding: '56px 24px', textAlign: 'center', background: T.bgColor }}>
+      <Reveal className="classic-panel" style={{ padding: '56px 24px', textAlign: 'center', background: T.bgColor }}>
         <OrnamentTop color={T.accentLight}/>
         <div style={{ marginBottom:16 }}>
           <HeartShape size={36} color={T.accentLight}/>
@@ -147,13 +143,13 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
       </div>
 
       {/* CALENDAR */}
-      <Reveal style={{ padding: '50px 20px', background: T.bgColor }}>
+      <Reveal className="classic-panel" style={{ padding: '50px 20px', background: T.bgColor }}>
         <Calendar date={d.date} time={d.time} accentColor={T.accent} textColor={T.textDark} />
       </Reveal>
 
       {/* LOCATION */}
       {d.address && (
-        <div ref={locRef} style={{ padding: '50px 20px', textAlign: 'center', background: T.bgColor }}>
+        <div className="classic-panel" ref={locRef} style={{ padding: '50px 20px', textAlign: 'center', background: T.bgColor }}>
           <div style={{ marginBottom:10, opacity: locSeen ? 1 : 0, transform: locSeen ? 'scale(1)' : 'scale(0.5)', transition: 'all .6s cubic-bezier(.175,.885,.32,1.275)' }}>
             <LocationShape size={44} color={T.accent}/>
           </div>
@@ -166,7 +162,7 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
 
       {/* GIFT CARD */}
       {d.cardNumber && (
-        <div ref={giftRef} style={{ padding: '50px 20px', textAlign: 'center', background: T.bgColor }}>
+        <div className="classic-panel" ref={giftRef} style={{ padding: '50px 20px', textAlign: 'center', background: T.bgColor }}>
           <div style={{ marginBottom:10, opacity: giftSeen ? 1 : 0, transform: giftSeen ? 'scale(1)' : 'scale(0.3)', transition: 'all .6s cubic-bezier(.175,.885,.32,1.275)' }}>
             <GiftShape size={44} color={T.accent}/>
           </div>
@@ -181,7 +177,7 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
       )}
 
       {/* RSVP */}
-      <Reveal style={{ padding: '50px 24px 40px', textAlign: 'center', background: `linear-gradient(180deg,${T.bgColor},#f0e8dc)` }}>
+      <Reveal className="classic-panel" style={{ padding: '50px 24px 40px', textAlign: 'center', background: `linear-gradient(180deg,${T.bgColor},#f0e8dc)` }}>
         <OrnamentTop color={T.accentLight}/>
         <h2 style={{ fontFamily: T.fontDisplay, fontSize: 24, fontWeight: 600, marginBottom: 20 }}>Javobingiz</h2>
         <RsvpForm onRespond={onRespond} sent={sent} accentColor={T.accent} textColor={T.textDark} />

@@ -27,7 +27,7 @@
 .occ-body { display: grid; gap: 17px; padding: 22px clamp(16px,5vw,35px) 38px; max-width: 760px; margin: auto; }
 .occ-body[hidden] { display: none; }
 .occ-body h2 { font: 650 clamp(21px,5.2vw,30px)/1.15 var(--occ-serif); }
-.occ-note, .occ-facts, .occ-program, .occ-response, .occ-reveal, .occ-time-capsule, .occ-polaroid, .occ-seasons section {
+.occ-note, .occ-facts, .occ-program, .occ-response, .occ-reveal, .occ-time-capsule, figure.occ-polaroid, .occ-body .occ-seasons section {
   background: var(--occ-surface); color: #392d29; border: 1px solid #dbd0c3; padding: 17px; border-radius: 9px;
 }
 .occ-note { display: grid; gap: 10px; white-space: pre-wrap; }
@@ -102,19 +102,19 @@
 .occ-polaroid .occ-cover { min-height: 285px; align-items: end; justify-items: start; text-align: left; }
 .occ-polaroid .occ-cover-inner { justify-items: start; }
 .occ-polaroids { display: grid; gap: 14px; }
-.occ-polaroid { width: 100%; margin: 0; background: #fffdf7; padding: 9px; box-shadow: 0 4px 9px #2c1d221c; }
+figure.occ-polaroid { width: 100%; margin: 0; background: #fffdf7; padding: 9px; box-shadow: 0 4px 9px #2c1d221c; }
 .occ-polaroid figcaption { padding: 8px 5px; }
 .occ-polaroid figcaption p { white-space: pre-wrap; }
-.occ-polaroid img { width: 100%; max-height: 190px; aspect-ratio: 16/9; object-fit: cover; display: block; }
+figure.occ-polaroid img { width: 100%; max-height: 190px; aspect-ratio: 16/9; object-fit: cover; display: block; }
 .occ-polaroid .occ-cover-frame { border: 0; }
 .occ-seasons .occ-cover { min-height: 320px; }
 .occ-seasons .occ-cover-frame { border-radius: 44% 44% 0 0; }
 .occ-date-caption { display: flex; gap: 7px; align-items: center; }
-.occ-seasons { display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0,1fr)); }
-.occ-seasons section:nth-child(2) { background: #fff0cb; }
-.occ-seasons section:nth-child(3) { background: #f1d6be; }
-.occ-seasons section:nth-child(4) { background: #dfe9ec; }
-.occ-seasons section h2 { font-size: clamp(17px,5vw,23px); }
+.occ-body .occ-seasons { display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.occ-body .occ-seasons section:nth-child(2) { background: #fff0cb; }
+.occ-body .occ-seasons section:nth-child(3) { background: #f1d6be; }
+.occ-body .occ-seasons section:nth-child(4) { background: #dfe9ec; }
+.occ-body .occ-seasons section h2 { font-size: clamp(17px,5vw,23px); }
 .occ-distance .occ-cover { min-height: 365px; align-items: end; }
 .occ-distance .occ-art-wash { background: linear-gradient(transparent,#edf0e3e8 75%); }
 .occ-journey { display: grid; grid-template-columns: 1fr minmax(30px,.8fr) 1fr; align-items: center; gap: 5px; text-align: center; }

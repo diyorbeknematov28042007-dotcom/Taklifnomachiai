@@ -1,3 +1,4 @@
+import CoverScene from './CoverScene';
 import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
@@ -58,12 +59,6 @@ const SwanShape = ({size=80, color='#fff'}) => (
 );
 
 // Patlar (tushayotgan)
-const Feather = ({x, delay, dur}) => (
-  <div style={{
-    position:'absolute', left:x, top:'-10px', fontSize:16, color:'#fff',
-    animation:`featherFall ${dur}s ease-in ${delay}s infinite`, pointerEvents:'none', opacity:.4
-  }}>𓆩</div>
-);
 
 // Gul bezak burchaklar uchun
 const FloralCorner = ({position='bottom-right', color='#c4a855', size=120}) => {
@@ -120,30 +115,24 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
   useEffect(() => { setHero(true); }, []);
 
   return (
-    <div style={{ fontFamily: T.body, color: T.textDark, overflowX: 'hidden' }}>
+    <div className="classic-invite" style={{ fontFamily: T.body, color: T.textDark, overflowX: 'hidden' }}>
       <style>{`
         ${sharedKeyframes}
-        @keyframes featherFall{0%{transform:translateY(-20px) rotate(0) translateX(0);opacity:0}10%{opacity:.4}50%{transform:translateY(50vh) rotate(45deg) translateX(20px)}100%{transform:translateY(100vh) rotate(90deg) translateX(-10px);opacity:0}}
+
         @keyframes floatSwan{0%,100%{transform:translateY(0) translateX(0)}25%{transform:translateY(-6px) translateX(3px)}75%{transform:translateY(4px) translateX(-3px)}}
         @keyframes shimmerGold{0%,100%{opacity:.3}50%{opacity:.6}}
         @keyframes ripple{0%{transform:scale(1);opacity:.3}100%{transform:scale(2.5);opacity:0}}
       `}</style>
 
       {/* ============ HERO — Ko'l va oq qu ============ */}
-      <div style={{
+      <div className="classic-hero" style={{
         position:'relative', minHeight: 'min(100svh, 700px)', display:'flex', flexDirection:'column',
         alignItems:'center', justifyContent:'center', textAlign:'center', padding:'40px 24px',
         background:`linear-gradient(180deg, rgba(30,51,40,0.4) 0%, rgba(42,61,42,0.55) 40%, rgba(30,51,40,0.85) 100%), url('/media/edition/w3.webp') center/cover`,
         color:T.textLight, overflow:'hidden',
       }}>
-        {/* Patlar tushmoqda */}
-        {[...Array(6)].map((_, i) => (
-          <Feather key={i} x={`${10 + i * 15}%`} delay={i * 1.2} dur={5 + i * 0.8} />
-        ))}
-
-        <div style={{position:'absolute',bottom:0,left:0,right:0,height:100,background:`linear-gradient(transparent,${T.greenDark})`}}/>
-
-        <div style={{ opacity:heroOn?1:0, transform:heroOn?'translateY(0)':'translateY(30px)', transition:'all 1.5s ease', position:'relative', zIndex:1 }}>
+        <CoverScene />
+        <div className="classic-glass" style={{ opacity:heroOn?1:0, transform:heroOn?'translateY(0)':'translateY(30px)', transition:'all 1.5s ease', position:'relative', zIndex:1 }}>
           <div style={{fontSize:11, letterSpacing:5, textTransform:'uppercase', color:T.gold, marginBottom:20}}>To'y oqshomiga taklif qilamiz</div>
 
           <div style={{fontFamily:T.font, fontSize:44, fontWeight:700, letterSpacing:3, lineHeight:1.1, textShadow:'0 2px 24px rgba(0,0,0,0.4)'}}>
@@ -188,7 +177,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
       <WaveDivider color={T.greenDark} bg={T.cream}/>
 
       {/* ============ OYAT — Krem fon + gullar ============ */}
-      <Reveal style={{padding:'40px 24px 50px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
+      <Reveal className="classic-panel" style={{padding:'40px 24px 50px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
         <FloralCorner position='bottom-right' color={T.goldDim} size={140}/>
         <FloralCorner position='bottom-left' color={T.goldDim} size={140}/>
         <div style={{marginBottom:16}}>
@@ -200,7 +189,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
       </Reveal>
 
       {/* ============ MAROSIM SANASI — Oq + gul ============ */}
-      <Reveal style={{padding:'50px 20px', background:T.creamLight, position:'relative', overflow:'hidden'}}>
+      <Reveal className="classic-panel" style={{padding:'50px 20px', background:T.creamLight, position:'relative', overflow:'hidden'}}>
         <FloralCorner position='top-right' color={T.goldDim} size={110}/>
         <FloralCorner position='top-left' color={T.goldDim} size={110}/>
         <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Marosim sanasi</span></SectionTitle>
@@ -212,7 +201,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
 
       {/* ============ LOKATSIYA — Yashil fon ============ */}
       {d.address && (
-        <div ref={locRef} style={{padding:'50px 20px', textAlign:'center', background:T.greenDark, color:T.textLight}}>
+        <div className="classic-panel" ref={locRef} style={{padding:'50px 20px', textAlign:'center', background:T.greenDark, color:T.textLight}}>
           <SectionTitle color={T.gold}><span style={{color:T.goldLight}}>Lokatsiya</span></SectionTitle>
           <div style={{opacity:locSeen?1:0, transform:locSeen?'translateY(0)':'translateY(20px)', transition:'all .8s ease'}}>
             <div style={{marginBottom:12}}><LocationPin size={40} color={T.goldLight}/></div>
@@ -226,7 +215,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
 
       {/* ============ SOVG'A — Krem + gul ============ */}
       {d.cardNumber && (
-        <div ref={giftRef} style={{padding:'50px 20px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
+        <div className="classic-panel" ref={giftRef} style={{padding:'50px 20px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
           <FloralCorner position='bottom-right' color={T.goldDim} size={130}/>
           <FloralCorner position='bottom-left' color={T.goldDim} size={130}/>
           <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Sovg'a</span></SectionTitle>
@@ -240,7 +229,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
       )}
 
       {/* ============ QU VA GULLAR — Krem fon ============ */}
-      <Reveal style={{padding:'40px 24px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
+      <Reveal className="classic-panel" style={{padding:'40px 24px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
         <FloralCorner position='top-right' color={T.goldDim} size={150}/>
         <FloralCorner position='top-left' color={T.goldDim} size={150}/>
         <FloralCorner position='bottom-right' color={T.goldDim} size={130}/>
@@ -255,7 +244,7 @@ export default function WeddingDark({ data, invitation, onRespond, sent }) {
       <div style={{background:T.greenDark}}>
         <WaveDivider color={d.cardNumber ? T.cream : T.creamLight} bg={T.greenDark}/>
       </div>
-      <Reveal style={{padding:'30px 24px 40px', textAlign:'center', background:T.greenDark}}>
+      <Reveal className="classic-panel" style={{padding:'30px 24px 40px', textAlign:'center', background:T.greenDark}}>
         <SectionTitle color={T.gold}><span style={{color:T.goldLight}}>Javobingiz</span></SectionTitle>
         <div style={{fontSize:14, color:T.goldLight, opacity:.6, marginBottom:20}}>Ishtirokingiz biz uchun muhim</div>
         <RsvpForm onRespond={onRespond} sent={sent} accentColor={T.gold} textColor={T.textLight} />

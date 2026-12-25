@@ -16,6 +16,9 @@ import { getTemplateComponent } from './templates/templateRegistry';
 import { invitationTitle, requiredFields } from '../shared/invitations';
 import './styles/mini-app.css';
 import './templates/occasion-collection.css';
+import { surfaceStyle } from './templates/artDirection';
+import { InvitationArt } from './templates/CoverScene';
+import './templates/glass.css';
 
 const Context = createContext();
 const useApp = () => useContext(Context);
@@ -369,7 +372,7 @@ function Catalog({ category, publicGallery = false }) {
 function TemplateTile({ template, publicGallery, remember, starred, toggle }) {
   const { lang, say } = useApp();
   const title = lang === 'ru' ? template.name_ru || template.name_uz : template.name_uz;
-  return <article className="catalog-card">
+  return <article className="catalog-card" style={surfaceStyle(sampleById.get(template.id), true)}>
     <Link className="mini-template" onClick={remember} to={(publicGallery ? '/showcase/preview/' : '/preview/') + template.id}>
       <div className="mini-template-art" style={templatePalette(template)}>
         <img src={coverFor(template.id)} loading="lazy" alt="" />
@@ -394,12 +397,17 @@ function RenderInvitation({ category, templateId, data, previewMode = false, ...
   const { lang, say } = useApp();
   const Template = getTemplateComponent(templateId, category);
   if (!Template) return <Status error={say('Shablon topilmadi.', 'Шаблон не найден.')} />;
-  return <div className={previewMode ? 'mini-invitation-sample' : 'mini-invitation-live'}
+  const preset = sampleById.get(templateId) || sampleById.get('w1');
+  const style = { ...surfaceStyle(preset), '--cover-photo': 'url("' + coverFor(templateId) + '")' };
+  return <div className={'art-invite ' + (previewMode ? 'mini-invitation-sample' : 'mini-invitation-live')}
+    style={style} data-design={templateId}
     onClickCapture={previewMode ? event => { if (event.target.closest('a')) event.preventDefault(); } : undefined}>
     <InvitationDisplay.Provider value={{ lang, preview: previewMode, busy: Boolean(props.responding) }}>
       <InvitationBoundary key={templateId} message={say('Shablon yuklanmadi. Sahifani yangilang.', 'Шаблон не загрузился. Обновите страницу.')}>
       <Suspense fallback={<Status />}>
-        <Template templateId={templateId} data={data || {}} lang={lang} previewMode={previewMode} {...props} />
+        <InvitationArt.Provider value={templateId}>
+          <Template templateId={templateId} data={data || {}} lang={lang} previewMode={previewMode} {...props} />
+        </InvitationArt.Provider>
       </Suspense>
       </InvitationBoundary>
     </InvitationDisplay.Provider>
@@ -561,7 +569,7 @@ function Editor({ category, templateId, initial }) {
       </button>}
     </div>;
   };
-  return <section className="mini-section mini-editor">
+  return <section className="mini-section mini-editor" style={surfaceStyle(tpl, true)}>
     <header className="chosen-template">
       <img src={coverFor(templateId)} alt="" />
       <div><h1>{name}</h1>{tpl && <TemplatePrice template={tpl} />}</div>

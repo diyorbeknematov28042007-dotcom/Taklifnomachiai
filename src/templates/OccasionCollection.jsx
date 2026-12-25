@@ -1,3 +1,4 @@
+import CoverScene from './CoverScene';
 import { formatDate as dateLabel } from '../../shared/dates';
 import { coverFor } from '../../shared/cover';
 import { useState } from 'react';
@@ -14,6 +15,7 @@ function Art({ template }) {
   return <>
     <img className="occ-art" src={coverFor(template.id)} alt="" decoding="async" />
     <div className="occ-art-wash" aria-hidden="true" />
+    <CoverScene />
   </>;
 }
 

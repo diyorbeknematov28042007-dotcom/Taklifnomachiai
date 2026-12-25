@@ -1,3 +1,4 @@
+import CoverScene from './CoverScene';
 import { useState } from 'react';
 import { CalendarPlus, ChevronDown, Disc3, MailOpen, Sparkles } from 'lucide-react';
 import { editionById } from '../../shared/editions';
@@ -57,7 +58,7 @@ export default function Edition({ templateId, lang, data: d, onRespond, sent, pr
   return <article className={'folio folio-' + layout + (opened ? ' is-open' : '')}
     style={{ '--paper-tone': paper, '--pen': ink, '--strong': dark ? paper : ink, '--light': dark ? ink : paper }}>
     <header>
-      <div className="folio-photo"><img src={coverFor(templateId)} alt="" /></div>
+      <div className="folio-photo"><img src={coverFor(templateId)} alt="" /><CoverScene /></div>
       <div className="folio-heading">
         <div className="folio-caption">{caption}</div>
         <h1>{title}</h1>

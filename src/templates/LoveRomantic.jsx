@@ -1,3 +1,4 @@
+import CoverScene from './CoverScene';
 import { useState, useEffect } from 'react';
 import { Reveal, RsvpForm, sharedKeyframes } from './TemplateShared';
 
@@ -32,7 +33,7 @@ Seni sevaman. Doimo.`;
   const lines = fullText.split('\n').filter(l => l.trim());
 
   return (
-    <div style={{
+    <div className="classic-love" style={{
       fontFamily: B, color: '#4a2030', overflowX: 'hidden', minHeight: 'min(100svh, 640px)',
       background: night ? '#121836' : '#290b16',
 
@@ -52,25 +53,17 @@ Seni sevaman. Doimo.`;
 
       {/* ============ KONVERT SAHIFASI ============ */}
       {stage < 3 && (
-        <div style={{
+        <div className="love-hero" style={{
           background: night ? 'linear-gradient(#090924aa,#11122ed9),url(/media/edition/l2.webp) center/cover' : 'linear-gradient(#37092188,#2a0a15cc),url(/media/edition/l1.webp) center/cover',
           minHeight: 'min(100svh, 640px)', display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', padding: '40px 24px',
           position: 'relative',
         }}>
-          {/* Fon yulduzchalar */}
-          {[...Array(12)].map((_, i) => (
-            <div key={i} style={{
-              position: 'absolute', width: 3 + (i%3)*2, height: 3 + (i%3)*2, borderRadius: '50%',
-              background: '#e74c6f', left: `${8 + i*7.5}%`, top: `${5 + (i%4)*22}%`,
-              animation: `sparkle ${3 + i*0.5}s ease ${i*0.3}s infinite`, pointerEvents: 'none',
-            }}/>
-          ))}
-
+          <CoverScene />
           {/* "Kimga" yozuvi */}
           <div style={{
             fontFamily: F, fontSize: 14, letterSpacing: 4, textTransform: 'uppercase',
-            color: '#e74c6f', opacity: .6, marginBottom: 20,
+            color: '#fff3dc', textShadow:'0 1px 9px #270615', marginBottom: 20,
           }}>
             {stage === 0 ? say('Maxsus xat', 'Личное письмо') : stage === 1 ? 'Ochilmoqda...' : 'Xatingiz...'}
           </div>
@@ -171,12 +164,13 @@ Seni sevaman. Doimo.`;
 
       {/* ============ XAT TO'LIQ OCHILDI ============ */}
       {stage >= 3 && (
-        <div>
+        <div className="love-open">
           {/* Xat sarlavhasi */}
-          <div style={{
+          <div className="love-hero" style={{
             padding: '60px 28px 40px', textAlign: 'center',
             background: night ? 'linear-gradient(#12163677,#121836),url(/media/edition/l2.webp) center/cover' : 'linear-gradient(#37092177,#290b16),url(/media/edition/l1.webp) center/cover',
           }}>
+            <CoverScene />
             <div style={{
               fontFamily: F, fontSize: 13, letterSpacing: 4, textTransform: 'uppercase',
               color: '#fff1d9', opacity: .95, marginBottom: 16,
@@ -232,11 +226,11 @@ Seni sevaman. Doimo.`;
             {/* Imzo */}
             <div style={{
               marginTop: 40, textAlign: 'center',
-              animation: `letterFadeIn 0.8s ease ${lines.length * 0.4}s both`,
+              animation: `letterFadeIn 0.8s ease ${Math.min(lines.length * 0.15, 1)}s both`,
             }}>
               <div style={{ width: 50, height: 1, background: '#e74c6f', opacity: .2, margin: '0 auto 16px' }}/>
-              <div style={{ fontFamily: F, fontSize: 14, color: '#8a5060', fontStyle: 'italic' }}>Chin yurakdan,</div>
-              <div style={{ fontFamily: F, fontSize: 22, fontWeight: 600, color: '#e74c6f', marginTop: 6 }}>{from}</div>
+              <div style={{ fontFamily: F, fontSize: 14, color: 'var(--detail)', fontStyle: 'italic' }}>Chin yurakdan,</div>
+              <div style={{ fontFamily: F, fontSize: 22, fontWeight: 600, color: 'var(--script)', marginTop: 6 }}>{from}</div>
               <div style={{ marginTop: 12 }}>
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="#e74c6f" opacity=".5">
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -248,7 +242,7 @@ Seni sevaman. Doimo.`;
           {/* Javob */}
           <div style={{
             background: '#fffaf5', margin: '0 16px', padding: '0 28px 40px',
-            animation: `letterFadeIn 1s ease ${(lines.length + 1) * 0.4}s both`,
+            animation: `letterFadeIn 1s ease ${Math.min((lines.length + 1) * 0.15, 1.2)}s both`,
           }}>
             <div style={{ width: '100%', height: 1, background: 'rgba(231,76,111,0.1)', marginBottom: 30 }}/>
             <div style={{ fontFamily: F, fontSize: 18, fontWeight: 600, color: '#6a3040', textAlign: 'center', marginBottom: 16 }}>

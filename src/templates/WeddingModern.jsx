@@ -1,3 +1,4 @@
+import CoverScene from './CoverScene';
 import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
@@ -110,22 +111,21 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
   useEffect(() => { setHero(true); }, []);
 
   return (
-    <div style={{ fontFamily: T.body, color: T.textDark, overflowX: 'hidden' }}>
+    <div className="classic-invite" style={{ fontFamily: T.body, color: T.textDark, overflowX: 'hidden' }}>
       <style>{`
         ${sharedKeyframes}
         @keyframes lanternGlow{0%,100%{filter:brightness(1) drop-shadow(0 0 8px rgba(201,168,76,0.3))}50%{filter:brightness(1.2) drop-shadow(0 0 16px rgba(201,168,76,0.6))}}
       `}</style>
 
       {/* ============ HERO — Islomiy masjid rasmli ============ */}
-      <div style={{
+      <div className="classic-hero" style={{
         position:'relative', minHeight: 'min(100svh, 700px)', display:'flex', flexDirection:'column',
         alignItems:'center', justifyContent:'center', textAlign:'center', padding:'40px 24px',
         background:`linear-gradient(180deg, rgba(15,40,24,0.5) 0%, rgba(26,60,42,0.75) 50%, rgba(15,40,24,0.92) 100%), url('/media/edition/w2.webp') center top/cover`,
         color:T.textLight, overflow:'hidden',
       }}>
-        <div style={{position:'absolute',bottom:0,left:0,right:0,height:100,background:`linear-gradient(transparent,${T.green})`}}/>
-
-        <div style={{ opacity:heroOn?1:0, transform:heroOn?'translateY(0)':'translateY(30px)', transition:'all 1.4s ease', position:'relative', zIndex:1 }}>
+        <CoverScene />
+        <div className="classic-glass" style={{ opacity:heroOn?1:0, transform:heroOn?'translateY(0)':'translateY(30px)', transition:'all 1.4s ease', position:'relative', zIndex:1 }}>
           {/* Bismillah */}
           <Bismillah color={T.goldLight}/>
           <div style={{fontSize:11, letterSpacing:5, textTransform:'uppercase', color:T.gold, marginTop:12, marginBottom:24}}>Bismillahir Rahmanir Rahim</div>
@@ -169,7 +169,7 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
       </div>
 
       {/* ============ OYAT — Krem fon + gullar ============ */}
-      <Reveal style={{padding:'50px 24px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
+      <Reveal className="classic-panel" style={{padding:'50px 24px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
         <FloralCorner position='bottom-right' color={T.goldDim} size={140}/>
         <FloralCorner position='bottom-left' color={T.goldDim} size={140}/>
         <div style={{fontFamily:"'Traditional Arabic','Times New Roman',serif", fontSize:22, color:T.goldDim, marginBottom:14, lineHeight:1.6}}>
@@ -181,7 +181,7 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
       </Reveal>
 
       {/* ============ MAROSIM SANASI — Oq fon ============ */}
-      <Reveal style={{padding:'50px 20px', background:'#fff', position:'relative', overflow:'hidden'}}>
+      <Reveal className="classic-panel" style={{padding:'50px 20px', background:'#fff', position:'relative', overflow:'hidden'}}>
         <FloralCorner position='top-right' color={T.goldDim} size={100}/>
         <FloralCorner position='top-left' color={T.goldDim} size={100}/>
         <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Marosim sanasi</span></SectionTitle>
@@ -190,7 +190,7 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
 
       {/* ============ LOKATSIYA — Krem fon ============ */}
       {d.address && (
-        <div ref={locRef} style={{padding:'50px 20px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
+        <div className="classic-panel" ref={locRef} style={{padding:'50px 20px', textAlign:'center', background:T.cream, position:'relative', overflow:'hidden'}}>
           <FloralCorner position='top-right' color={T.goldDim} size={110}/>
           <FloralCorner position='top-left' color={T.goldDim} size={110}/>
           <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Lokatsiya</span></SectionTitle>
@@ -203,7 +203,7 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
 
       {/* ============ SOVG'A — Oq fon ============ */}
       {d.cardNumber && (
-        <div ref={giftRef} style={{padding:'50px 20px', textAlign:'center', background:'#fff', position:'relative', overflow:'hidden'}}>
+        <div className="classic-panel" ref={giftRef} style={{padding:'50px 20px', textAlign:'center', background:'#fff', position:'relative', overflow:'hidden'}}>
           <FloralCorner position='bottom-right' color={T.goldDim} size={130}/>
           <FloralCorner position='bottom-left' color={T.goldDim} size={130}/>
           <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Sovg'a</span></SectionTitle>
@@ -217,7 +217,7 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
       )}
 
       {/* ============ RSVP — Yashil fon ============ */}
-      <Reveal style={{padding:'50px 24px 40px', textAlign:'center', background:T.green}}>
+      <Reveal className="classic-panel" style={{padding:'50px 24px 40px', textAlign:'center', background:T.green}}>
         <SectionTitle color={T.gold}><span style={{color:T.goldLight}}>Taklifni tasdiqlang</span></SectionTitle>
         <div style={{fontSize:14, color:T.goldLight, opacity:.7, marginBottom:20}}>Ishtirokingiz biz uchun muhim</div>
         <RsvpForm onRespond={onRespond} sent={sent} accentColor={T.gold} accentBg={T.green} textColor={T.textLight} />

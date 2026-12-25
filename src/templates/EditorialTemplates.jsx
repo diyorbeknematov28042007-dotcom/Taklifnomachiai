@@ -1,3 +1,4 @@
+import CoverScene from './CoverScene';
 import { formatDate } from '../../shared/dates';
 import { MapButtons, RsvpForm } from './TemplateShared';
 import './editorial-templates.css';
@@ -7,7 +8,7 @@ export function OpenAir({ data, lang = 'uz', onRespond, sent, responding, previe
   const uz = lang === 'uz';
   return <article className="ed-invite ed-open-air">
     <header className="ed-air-hero">
-      <img src="/media/edition/e3.webp" alt="" className="editorial-photo" />
+      <div className="editorial-photo"><img src="/media/edition/e3.webp" alt="" /><CoverScene /></div>
       <div className="ed-air-title">
         <span>{uz ? 'Taklifnoma' : 'Приглашение'}</span>
         <h1>{d.eventName || (uz ? 'Ochiq osmon' : 'Под открытым небом')}</h1>
@@ -33,7 +34,7 @@ export function MoonlightLetter({ data, lang = 'uz', onRespond, sent, responding
   const d = data || {};
   const uz = lang === 'uz';
   return <article className="ed-invite ed-moonlight">
-    <img src="/media/edition/l3.webp" alt="" className="editorial-photo moon-photo" />
+    <div className="editorial-photo moon-photo"><img src="/media/edition/l3.webp" alt="" /><CoverScene /></div>
     <div className="ed-letter">
       <p className="ed-letter-greeting">{uz ? 'Azizim' : 'Для тебя'}</p>
       <h1>{d.loveTo || (uz ? 'Senga' : 'Тебе')}</h1>

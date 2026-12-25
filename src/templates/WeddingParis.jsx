@@ -1,3 +1,4 @@
+import CoverScene from './CoverScene';
 import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
@@ -51,24 +52,8 @@ const HeartShape = ({size=20, color='#d4a060'}) => (
 );
 
 // Yomg'ir tomchilari
-const RainDrop = ({x, delay, dur, h=80}) => (
-  <div style={{
-    position:'absolute', left:x, top:'-5%',
-    width:1.5, height:h + '%' === '%' ? 12 : h/6,
-    background:'linear-gradient(180deg, transparent, rgba(200,190,170,0.15))',
-    animation:`rainFall ${dur}s linear ${delay}s infinite`, pointerEvents:'none',
-    borderRadius:2,
-  }}/>
-);
 
 // Chiroq yaltirashi
-const LanternGlow = ({x, y, size=60, color='rgba(212,160,96,0.08)'}) => (
-  <div style={{
-    position:'absolute', left:x, top:y, width:size, height:size, borderRadius:'50%',
-    background:`radial-gradient(circle, ${color} 0%, transparent 70%)`,
-    animation:'lanternPulse 4s ease-in-out infinite', pointerEvents:'none'
-  }}/>
-);
 
 const LocationPin = ({size=40, color='#d4a060'}) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{display:'block',margin:'0 auto'}}>
@@ -97,36 +82,24 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
   useEffect(() => { setHero(true); }, []);
 
   return (
-    <div style={{ fontFamily: T.body, color: T.textLight, overflowX: 'hidden', background: T.bg }}>
+    <div className="classic-invite" style={{ fontFamily: T.body, color: T.textLight, overflowX: 'hidden', background: T.bg }}>
       <style>{`
         ${sharedKeyframes}
-        @keyframes rainFall{0%{transform:translateY(-10vh);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(110vh);opacity:0}}
+
         @keyframes lanternPulse{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.15)}}
         @keyframes glowText{0%,100%{text-shadow:0 0 20px rgba(212,160,96,0.3)}50%{text-shadow:0 0 40px rgba(212,160,96,0.6)}}
         @keyframes floatHeart{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
       `}</style>
 
       {/* ============ HERO — Parij tuni + yomg'ir ============ */}
-      <div style={{
+      <div className="classic-hero" style={{
         position:'relative', minHeight: 'min(100svh, 700px)', display:'flex', flexDirection:'column',
         alignItems:'center', justifyContent:'center', textAlign:'center', padding:'40px 24px',
         background:`linear-gradient(180deg, rgba(26,21,32,0.3) 0%, rgba(26,21,32,0.5) 40%, rgba(26,21,32,0.88) 100%), url('/media/edition/w5.webp') center/cover`,
         color:T.textLight, overflow:'hidden',
       }}>
-        {/* Yomg'ir */}
-        {[...Array(20)].map((_, i) => (
-          <RainDrop key={i} x={`${i * 5}%`} delay={Math.random() * 3} dur={1.5 + Math.random() * 1.5}/>
-        ))}
-
-        {/* Chiroq yaltirashi */}
-        <LanternGlow x="10%" y="15%" size={80}/>
-        <LanternGlow x="75%" y="10%" size={60}/>
-        <LanternGlow x="85%" y="60%" size={50}/>
-        <LanternGlow x="5%" y="55%" size={40}/>
-
-        <div style={{position:'absolute',bottom:0,left:0,right:0,height:120,background:`linear-gradient(transparent,${T.bg})`}}/>
-
-        <div style={{ opacity:heroOn?1:0, transform:heroOn?'translateY(0)':'translateY(30px)', transition:'all 1.5s ease', position:'relative', zIndex:1 }}>
+        <CoverScene />
+        <div className="classic-glass" style={{ opacity:heroOn?1:0, transform:heroOn?'translateY(0)':'translateY(30px)', transition:'all 1.5s ease', position:'relative', zIndex:1 }}>
           <div style={{fontSize:11, letterSpacing:5, textTransform:'uppercase', color:T.goldLight, marginBottom:20}}>To'y marosimiga taklif qilamiz</div>
 
           <div style={{fontFamily:T.font, fontSize:48, fontWeight:700, letterSpacing:2, lineHeight:1.05, animation:'glowText 4s ease infinite'}}>
@@ -165,7 +138,7 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
       </div>
 
       {/* ============ MATN — Tungi manzara ============ */}
-      <Reveal style={{padding:'50px 24px', textAlign:'center', position:'relative', overflow:'hidden',
+      <Reveal className="classic-panel" style={{padding:'50px 24px', textAlign:'center', position:'relative', overflow:'hidden',
         background:`linear-gradient(180deg, ${T.bg}, rgba(34,28,40,0.95)), url('/media/edition/w5.webp') center/cover`}}>
         <p style={{fontSize:18, fontStyle:'italic', lineHeight:1.8, color:T.textGlow, maxWidth:300, margin:'0 auto', fontFamily:T.font, position:'relative', zIndex:1}}>
           {d.mainText||'"Qalblarimiz bir, yo\'limiz bir, bugun boshlangan bu sevgi abadiy bo\'lsin."'}
@@ -176,14 +149,14 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
       </Reveal>
 
       {/* ============ KALENDAR — Iliq fon ============ */}
-      <Reveal style={{padding:'50px 20px', background:T.bgWarm}}>
+      <Reveal className="classic-panel" style={{padding:'50px 20px', background:T.bgWarm}}>
         <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Marosim sanasi</span></SectionTitle>
         <Calendar date={d.date} time={d.time} accentColor={T.rose} textColor={T.textDark} />
       </Reveal>
 
       {/* ============ LOKATSIYA — Qorong'u ============ */}
       {d.address && (
-        <div ref={locRef} style={{padding:'50px 20px', textAlign:'center', background:T.bgCard}}>
+        <div className="classic-panel" ref={locRef} style={{padding:'50px 20px', textAlign:'center', background:T.bgCard}}>
           <SectionTitle light color={T.gold}>Lokatsiya</SectionTitle>
           <div style={{opacity:locSeen?1:0, transform:locSeen?'translateY(0)':'translateY(20px)', transition:'all .8s ease'}}>
             <div style={{marginBottom:12}}><LocationPin size={40} color={T.gold}/></div>
@@ -194,7 +167,7 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
 
       {/* ============ SOVG'A — Iliq fon ============ */}
       {d.cardNumber && (
-        <div ref={giftRef} style={{padding:'50px 20px', textAlign:'center', background:T.bgWarm}}>
+        <div className="classic-panel" ref={giftRef} style={{padding:'50px 20px', textAlign:'center', background:T.bgWarm}}>
           <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Sovg'a</span></SectionTitle>
           <div style={{opacity:giftSeen?1:0, transform:giftSeen?'translateY(0)':'translateY(20px)', transition:'all .8s ease'}}>
             <p style={{fontSize:14, color:T.textMuted, lineHeight:1.6, maxWidth:320, margin:'0 auto 20px'}}>
@@ -206,7 +179,7 @@ export default function WeddingParis({ data, invitation, onRespond, sent }) {
       )}
 
       {/* ============ RSVP — Qorong'u ============ */}
-      <Reveal style={{padding:'50px 24px 40px', textAlign:'center', background:T.bg}}>
+      <Reveal className="classic-panel" style={{padding:'50px 24px 40px', textAlign:'center', background:T.bg}}>
         <SectionTitle light color={T.gold}>Taklifni tasdiqlang</SectionTitle>
         <div style={{fontSize:14, color:T.goldLight, opacity:.5, marginBottom:20}}>Ishtirokingiz biz uchun muhim</div>
         <RsvpForm onRespond={onRespond} sent={sent} accentColor={T.rose} textColor={T.textLight} />
