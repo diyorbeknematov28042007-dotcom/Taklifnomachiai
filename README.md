@@ -1,139 +1,24 @@
-# 🎉 Taklifnomachi.online
+# Taklifnomachi
 
-To'y, tug'ilgan kun, tadbir va dil izhorlari uchun maxsus raqamli taklifnomalar yaratish platformasi.
+Telegram Mini App orqali to‘y, tug‘ilgan kun, tadbir va dil izhori uchun taklifnoma yaratish. Mehmonlar `/v/<slug>` sahifasidan ro‘yxatdan o‘tmasdan taklifni ko‘radi va javob yuboradi.
 
-## 🛠 Texnologiyalar
+## Lokal ishga tushirish
 
-- **Frontend:** React 18 + Vite + React Router
-- **Backend:** Express.js + Node.js
-- **Database:** Neon PostgreSQL (Serverless)
-- **Deploy:** Render.com
-- **Auth:** JWT + bcrypt
+1. `npm ci` va `npm run build`.
+2. `.env.example` faylidan `.env` yarating. PostgreSQL bazasiga `schema.sql` ni qo‘llang.
+3. `npm start` API serverini ishga tushiradi, `npm run dev` esa Vite interfeysini ochadi.
+4. `/api/health` orqali baza ulanishini tekshiring.
 
----
+## Vercel va Supabase
 
-## 🚀 Deploy qilish (Bosqichma-bosqich)
+- Alohida Supabase loyihasida `schema.sql` ni qo‘llang. SQL faylini qayta qo‘llash boshlang‘ich yozuvlarni takrorlamaydi.
+- Vercel’da `DATABASE_URL` ga Supabase **Transaction pooler** ulanish satrini kiriting. Server PostgreSQL’ga nomlanmagan, parametrli so‘rovlar yuboradi.
+- `JWT_SECRET` va `TELEGRAM_WEBHOOK_SECRET` uchun ikkita mustaqil tasodifiy qiymat yarating. Webhook siri harf, raqam, tire yoki pastki chiziqdan iborat bo‘lsin.
+- BotFather’dan `TELEGRAM_BOT_TOKEN` oling. `TELEGRAM_BOT_USERNAME` ga bot username’ini, `TELEGRAM_OWNER_IDS` ga egalar Telegram ID’larini vergul bilan kiriting.
+- `SITE_URL` odamlar ochishi kerak bo‘lgan HTTPS domen. O‘rnatilmasa Vercel production domeni yoki deployment URL ishlatiladi.
+- BotFather’da Main Mini App URL sifatida shu manzilni tanlang. Bot egasi Mini App’dagi **Admin → Bot menyusi va webhookni ulash** tugmasini ishlatishi mumkin.
+- RSVP bildirishnomalari foydalanuvchi Profil sahifasidan ruxsat bergach yuboriladi.
 
-### 1-BOSQICH: Neon Database
+## Ma’lumotlar ko‘chirish
 
-1. [neon.tech](https://neon.tech) ga kiring va ro'yxatdan o'ting
-2. **New Project** → nom: `taklifnomachi`
-3. Region: `AWS US East (Ohio)` yoki yaqinroq
-4. Project yaratilgandan keyin **Connection string** ni nusxalang:
-   ```
-   postgresql://username:password@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
-   ```
-5. **SQL Editor** ga kiring
-6. `schema.sql` faylining ichidagi barcha SQL ni nusxalab, SQL Editorga joylang va **Run** bosing
-
-### 2-BOSQICH: GitHub Repository
-
-1. [github.com](https://github.com) da yangi repository yarating: `taklifnomachi`
-2. Kompyuteringizda:
-   ```bash
-   cd taklifnomachi
-   git init
-   git add .
-   git commit -m "Initial commit - Taklifnomachi.online"
-   git branch -M main
-   git remote add origin https://github.com/SIZNING_USERNAME/taklifnomachi.git
-   git push -u origin main
-   ```
-
-### 3-BOSQICH: Render.com Deploy
-
-1. [render.com](https://render.com) ga kiring
-2. **New** → **Web Service**
-3. GitHub reponi ulang → `taklifnomachi` ni tanlang
-4. Sozlamalar:
-   - **Name:** `taklifnomachi`
-   - **Runtime:** `Node`
-   - **Build Command:** `npm install && npm run build`
-   - **Start Command:** `node server.js`
-5. **Environment Variables** qo'shing:
-   | Key | Value |
-   |-----|-------|
-   | `DATABASE_URL` | Neon dan olgan connection string |
-   | `JWT_SECRET` | Istalgan uzun maxfiy kalit (masalan: `tkn-secret-2026-xYz123!@#`) |
-   | `SITE_URL` | `https://taklifnomachi.online` |
-   | `NODE_ENV` | `production` |
-   | `PORT` | `3001` |
-6. **Create Web Service** bosing
-
-### 4-BOSQICH: Domen ulash
-
-1. Render dashboard → sizning service → **Settings** → **Custom Domains**
-2. `taklifnomachi.online` kiriting
-3. Render sizga DNS yozuvlarini ko'rsatadi:
-   - **CNAME** yoki **A record** — bu yozuvlarni domen provayderingizda qo'shing
-4. Domen provayderingiz (masalan: ahost.uz, webhost.uz, namecheap, cloudflare):
-   - DNS sozlamalariga kiring
-   - Render ko'rsatgan yozuvlarni qo'shing
-5. 5-30 daqiqa kuting — SSL avtomatik ulanadi
-
----
-
-## 💻 Lokal ishga tushirish (development)
-
-```bash
-# 1. .env faylni yarating
-cp .env.example .env
-# .env ichiga DATABASE_URL va JWT_SECRET yozing
-
-# 2. Dependencies o'rnatish
-npm install
-
-# 3. Database schema
-# Neon SQL Editor da schema.sql ni ishga tushiring
-
-# 4. Backend ishga tushirish
-node server.js
-
-# 5. Boshqa terminalda frontend
-npm run dev
-```
-
-Frontend: http://localhost:5173
-Backend: http://localhost:3001
-
----
-
-## 📁 Loyiha tuzilishi
-
-```
-taklifnomachi/
-├── server.js           # Express backend (API + static serve)
-├── schema.sql          # Neon PostgreSQL schema
-├── vite.config.js      # Vite konfiguratsiya
-├── render.yaml         # Render deploy config
-├── package.json
-├── index.html
-├── public/
-│   └── favicon.svg
-└── src/
-    ├── main.jsx        # Entry point
-    ├── App.jsx         # Barcha sahifalar va routing
-    ├── lib/
-    │   ├── api.js      # Frontend API helper
-    │   ├── db.js       # Neon connection
-    │   └── i18n.js     # O'zbek/Rus tarjimalar
-    └── styles/
-        └── global.css  # Barcha stillar
-```
-
-## 📋 API Endpoints
-
-| Method | Endpoint | Tavsif |
-|--------|----------|--------|
-| POST | `/api/auth/register` | Ro'yxatdan o'tish |
-| POST | `/api/auth/login` | Kirish |
-| GET | `/api/auth/me` | Profil (token kerak) |
-| GET | `/api/templates` | Shablonlar ro'yxati |
-| GET | `/api/templates/:id` | Bitta shablon |
-| POST | `/api/invitations` | Taklifnoma yaratish |
-| GET | `/api/invitations/my` | Mening taklifnomalarim |
-| GET | `/api/invitations/view/:slug` | Public ko'rish |
-| POST | `/api/responses` | Javob yuborish |
-| GET | `/api/responses/:invitationId` | Javoblar ro'yxati |
-| POST | `/api/payments/verify` | To'lov tasdiqlash |
-| POST | `/api/invitations/set-slug` | Maxsus slug berish |
+Domenni almashtirishdan avval Neon bazasini zaxiralang. Ma’lumotlarni ID, slug, bog‘lanish va sequence qiymatlarini saqlagan holda Supabase’ga import qiling, keyin Mini App sxemasini qo‘llang. Mavjud ommaviy havolalar va RSVP’larni tekshiring. Eski login hisoblarini Profil → Eski akkauntni bog‘lash orqali bir martalik bog‘lash mumkin. Kartalar va to‘lov yozuvlari tarix uchun bazada qoladi. Yangi taklifnomalarda to‘lov bosqichi o‘chiq.
