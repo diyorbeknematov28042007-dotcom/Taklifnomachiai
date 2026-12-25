@@ -1,6 +1,7 @@
 import { createContext, Suspense, useContext, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
+import TelegramLogin from './TelegramLogin';
 import { Copy, ExternalLink, QrCode, Send, Share2 } from 'lucide-react';
 import { occasionById, occasionFieldError, occasionErrors } from '../shared/occasion-collection';
 import OccasionTileArt from './templates/OccasionTileArt';
@@ -116,6 +117,8 @@ export default function App() {
   const guest = pathname.startsWith('/v/');
   const publicGallery = pathname === '/showcase' || pathname.startsWith('/showcase/');
   const needsSession = isTelegram && !guest && !publicGallery;
+  const needsWebSession = !isTelegram && !guest && !publicGallery;
+  const [checkingWebSession, setCheckingWebSession] = useState(needsWebSession);
   const viewport = useMiniViewport(isTelegram && !guest);
   const say = (uz, ru) => lang === 'ru' ? ru : uz;
 
@@ -136,6 +139,18 @@ export default function App() {
     return () => { active = false; };
   }, [needsSession, user, attempt]);
 
+  useEffect(() => {
+    if (!needsWebSession || user) return;
+    let active = true;
+    setCheckingWebSession(true);
+    api.request('/auth/me').then(data => {
+      if (active) setUser(data.user);
+    }).catch(() => {}).finally(() => {
+      if (active) setCheckingWebSession(false);
+    });
+    return () => { active = false; };
+  }, [needsWebSession, user]);
+
   const context = { say, lang, setLang, user, setUser };
   return <Context.Provider value={context}>
     {guest ? (
@@ -143,8 +158,8 @@ export default function App() {
         <Route path="*" element={<Status error={say('Taklifnoma topilmadi.', 'Приглашение не найдено.')} />} />
       </Routes>
     ) : publicGallery ? <Shell publicGallery viewport={viewport} />
-      : !isTelegram ? <Landing />
       : user ? <Shell viewport={viewport} />
+      : !isTelegram ? <Landing checkingSession={checkingWebSession} />
       : <div className="mini-shell" style={viewport.style}>
         <Status error={error} retry={() => setAttempt(count => count + 1)} />
         {error && <div className="mini-session-alternative"><Link className="mini-button light" to="/showcase">
@@ -159,8 +174,8 @@ function Keyed({ component: Component, field }) {
   return <Component key={params[field]} {...params} />;
 }
 
-function Landing() {
-  const { say } = useApp();
+function Landing({ checkingSession }) {
+  const { say, lang, setUser } = useApp();
   const config = useResource(() => api.request('/config'));
   const username = config.value?.botUsername;
   return <main className="mini-shell mini-public">
@@ -173,6 +188,7 @@ function Landing() {
           <Link className="mini-button" to="/showcase">{say('Shablonlarni ko‘rish', 'Посмотреть шаблоны')}</Link>
         </div>
       </div>
+      {!checkingSession && config.value?.telegramLoginEnabled && <TelegramLogin lang={lang} onLogin={setUser} />}
       {username && <a className="mini-telegram-entry" href={'https://t.me/' + username}>{say('Telegramda ochish', 'Открыть в Telegram')} <span aria-hidden="true">↗</span></a>}
     </section>
   </main>;
@@ -532,6 +548,18 @@ function Profile() {
   const { user, setUser, lang, setLang, say } = useApp();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  const signOut = async () => {
+    setBusy(true);
+    setNotice('');
+    try {
+      await api.request('/auth/web-logout', 'POST', {});
+      navigate('/', { replace: true });
+      setUser(null);
+    } catch (error) { setNotice(error.message); }
+    finally { setBusy(false); }
+  };
+
   const updateNotifications = async enabled => {
     setBusy(true);
     setNotice('');
@@ -580,6 +608,9 @@ function Profile() {
         'Данные приглашения доступны по ссылке. Ответы гостей доступны только владельцу приглашения.')}</p>
       <a href="https://t.me/ndd_admin">{say('Yordamga yozish', 'Написать в поддержку')}</a>
     </details>
+    {!isTelegram && <button type="button" className="mini-button light" onClick={signOut} disabled={busy}>
+      {say('Chiqish', 'Выйти')}
+    </button>}
     {notice && <p role="status">{notice}</p>}
   </section>;
 }

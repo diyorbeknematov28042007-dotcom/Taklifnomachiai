@@ -20,7 +20,7 @@ export async function request(path, method = 'GET', body) {
   const headers = { ...(token && { Authorization: 'Bearer ' + token }) };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch('/api' + path, {
-    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+    method, headers, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
   });
   const result = await response.json().catch(() => ({}));

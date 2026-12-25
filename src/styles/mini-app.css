@@ -213,3 +213,6 @@
 .mini-share { display: grid; gap: 11px; background: #fffaf4; border: 1px solid var(--line); padding: 13px; border-radius: 11px; }
 .mini-share h2 { margin: 0; }
 .mini-share :is(button, summary) > svg { vertical-align: middle; margin-inline-end: 6px; }
+.mini-web-login { display: grid; gap: 8px; padding-top: 3px; }
+.mini-telegram-login { gap: 9px; background: #186da0; min-height: 48px; }
+.mini-web-login p { font-size: 13px; color: #6e4b47; }

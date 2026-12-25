@@ -15,6 +15,10 @@ Telegram Mini App orqali to‘y, tug‘ilgan kun, tadbir va dil izhori uchun tak
 
 Yangi 20 ta To‘y va Dil izhori shablonlari `/showcase` galereyasida ko‘rinadi. Ularni yaratish katalogida faollashtirish uchun yangi kod joylashtirilgan muhitning bazasida `sql/enable-occasion-collection.sql` faylini ishlating. Fayl qayta ishlatilganda mavjud yozuvlarni qayta yaratmaydi. Ommaviy havolalar `/v/<slug>` ko‘rinishida. Jonli domen boshqacha bo‘lsa, Vercel’da `INVITATION_BASE_URL` ni belgilang.
 
+## Saytga Telegram Login Widget orqali kirish
+
+BotFather Mini App ichida Taklifnomachi botini tanlang, **Login Widget** bo‘limiga o‘ting va **Allowed URLs** ro‘yxatiga `https://taklifnomachi.online` hamda kerak bo‘lsa `https://www.taklifnomachi.online` ni qo‘shing. U yerdagi **Client ID** qiymatini Vercel Production’da `TELEGRAM_LOGIN_CLIENT_ID` sifatida saqlang va qayta deploy qiling. Ushbu JavaScript widget oqimida Client Secret ishlatilmaydi. Server Telegram imzolagan ID tokenni tekshiradi va brauzerga HttpOnly sessiya cookie beradi. Telegram Mini App esa avvalgidek `initData` orqali avtomatik kiradi.
+
 ## Vercel va Supabase
 
 - Alohida Supabase loyihasida `schema.sql` ni qo‘llang. SQL faylini qayta qo‘llash boshlang‘ich yozuvlarni takrorlamaydi.

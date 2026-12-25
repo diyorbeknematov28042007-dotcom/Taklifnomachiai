@@ -2,11 +2,12 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { customAlphabet } from 'nanoid';
-import { timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { sql, transaction } from './server/db.js';
 import { verifiedTelegramUser, telegramMessage, telegramCall } from './server/telegram.js';
+import { verifyWidgetUser } from './server/telegram-login.js';
 import { invitationData, invitationTitle, requiredFields } from './shared/invitations.js';
 
 import { occasionById, occasionFieldError, occasionErrors } from './shared/occasion-collection.js';
@@ -20,6 +21,45 @@ const publicInvitationOrigin = new URL(process.env.INVITATION_BASE_URL ||
   (process.env.VERCEL_ENV === 'production' ? 'https://taklifnomachi.online' : siteUrl)).origin;
 const invitationLink = slug => slug ? publicInvitationOrigin + '/v/' + encodeURIComponent(slug) : null;
 const withInvitationLink = invitation => ({ ...invitation, link: invitationLink(invitation.slug) });
+const production = process.env.VERCEL_ENV === 'production';
+const widgetClientId = /^\d+$/.test(process.env.TELEGRAM_LOGIN_CLIENT_ID || '')
+  ? process.env.TELEGRAM_LOGIN_CLIENT_ID : null;
+const webOrigins = new Set([
+  new URL(siteUrl).origin, publicInvitationOrigin,
+  ...(production ? ['https://taklifnomachi.online', 'https://www.taklifnomachi.online'] : []),
+]);
+const webAudience = 'taklifnomachi-website';
+const challengeAudience = 'taklifnomachi-telegram-login';
+const sessionLifetime = 12 * 60 * 60 * 1000;
+const challengeLifetime = 10 * 60 * 1000;
+
+function publicWidgetClient(req) {
+  const host = (req.get('host') || '').toLowerCase();
+  const allowed = [...webOrigins].some(origin => new URL(origin).host === host);
+  return allowed && process.env.JWT_SECRET && widgetClientId ? widgetClientId : null;
+}
+
+function sameOrigin(req) {
+  const origin = req.get('origin');
+  if (!webOrigins.has(origin)) return false;
+  return new URL(origin).host === (req.get('host') || '').toLowerCase();
+}
+
+function webCookie(req, key) {
+  return (production || req.secure ? '__Host-' : '') + key;
+}
+
+function cookieOptions(req) {
+  return { httpOnly: true, secure: production || req.secure, sameSite: 'lax', path: '/' };
+}
+
+function readCookie(req, key) {
+  const prefix = webCookie(req, key) + '=';
+  const item = (req.get('cookie') || '').split(';').map(entry => entry.trim()).find(entry => entry.startsWith(prefix));
+  const token = item?.slice(prefix.length);
+  return token && /^[A-Za-z0-9_.-]+$/.test(token) ? token : null;
+}
+
 const ownerIds = new Set((process.env.TELEGRAM_OWNER_IDS || '').split(',').map(id => id.trim()).filter(Boolean));
 const makeUid = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyz', 10);
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -45,10 +85,10 @@ const profile = (user) => ({
   notifications: user.notify_rsvp,
   isOwner: ownerIds.has(String(user.telegram_id)),
 });
-const tokenFor = (user) => jwt.sign(
+const tokenFor = (user, audience = 'taklifnomachi-mini-app') => jwt.sign(
   { sub: String(user.id), telegramId: String(user.telegram_id) },
   process.env.JWT_SECRET,
-  { algorithm: 'HS256', expiresIn: '12h', audience: 'taklifnomachi-mini-app' },
+  { algorithm: 'HS256', expiresIn: '12h', audience },
 );
 const sendError = (res, status, error) => res.status(status).json({ error });
 const clean = (value, max = 120) => typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -58,10 +98,16 @@ const route = (handler) => (req, res, next) => Promise.resolve(handler(req, res,
 
 function authMiddleware(req, res, next) {
   try {
-    const header = req.get('Authorization') || '';
-    if (!header.startsWith('Bearer ')) return sendError(res, 401, 'Mini App orqali kiring.');
-    const claim = jwt.verify(header.slice(7), process.env.JWT_SECRET, {
-      algorithms: ['HS256'], audience: 'taklifnomachi-mini-app',
+    const header = req.get('Authorization');
+    const web = !header;
+    const session = web ? readCookie(req, 'taklif_session')
+      : header.startsWith('Bearer ') ? header.slice(7) : null;
+    if (!session) return sendError(res, 401, 'Telegram orqali kiring.');
+    if (web && !['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) {
+      return sendError(res, 403, 'So‘rov manzili tasdiqlanmadi.');
+    }
+    const claim = jwt.verify(session, process.env.JWT_SECRET, {
+      algorithms: ['HS256'], audience: web ? webAudience : 'taklifnomachi-mini-app',
     });
     if (!/^\d+$/.test(claim.sub) || !/^\d+$/.test(claim.telegramId)) {
       return sendError(res, 401, 'Sessiya topilmadi.');
@@ -69,7 +115,7 @@ function authMiddleware(req, res, next) {
     req.user = { id: Number(claim.sub), telegramId: claim.telegramId };
     next();
   } catch {
-    return sendError(res, 401, 'Mini App’ni qayta oching.');
+    return sendError(res, 401, 'Telegram orqali qayta kiring.');
   }
 }
 
@@ -97,8 +143,9 @@ function rateLimit(limit) {
   };
 }
 
-app.get('/api/config', (_req, res) => res.json({
+app.get('/api/config', (req, res) => res.json({
   botUsername: clean(process.env.TELEGRAM_BOT_USERNAME).replace(/^@/, ''),
+  telegramLoginEnabled: Boolean(publicWidgetClient(req)),
 }));
 
 app.get('/api/health', route(async (_req, res) => {
@@ -111,11 +158,7 @@ app.get('/api/health', route(async (_req, res) => {
   }
 }));
 
-app.post('/api/auth/telegram', rateLimit(30), route(async (req, res) => {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  if (!botToken || !process.env.JWT_SECRET) return sendError(res, 503, 'Telegram bot sozlanmoqda.');
-  const tg = verifiedTelegramUser(req.body?.initData, botToken);
-  if (!tg) return sendError(res, 401, 'Telegram tasdiqlanmadi. Mini App’ni qayta oching.');
+async function upsertTelegramUser(tg) {
   const name = clean([tg.first_name, tg.last_name].filter(Boolean).join(' '), 140);
   const username = clean(tg.username, 32);
   const photo = /^https:\/\//i.test(tg.photo_url || '') ? clean(tg.photo_url, 700) : null;
@@ -126,8 +169,66 @@ app.post('/api/auth/telegram', rateLimit(30), route(async (req, res) => {
       telegram_username = EXCLUDED.telegram_username, telegram_photo_url = EXCLUDED.telegram_photo_url
     RETURNING *
   `;
+  return user;
+}
+
+app.post('/api/auth/telegram', rateLimit(30), route(async (req, res) => {
+  const botToken = process.env.TELEGRAM_BOT_TOKEN;
+  if (!botToken || !process.env.JWT_SECRET) return sendError(res, 503, 'Telegram bot sozlanmoqda.');
+  const tg = verifiedTelegramUser(req.body?.initData, botToken);
+  if (!tg) return sendError(res, 401, 'Telegram tasdiqlanmadi. Mini App’ni qayta oching.');
+  const user = await upsertTelegramUser(tg);
   res.json({ user: profile(user), token: tokenFor(user) });
 }));
+
+app.post('/api/auth/widget/challenge', rateLimit(30), (req, res) => {
+  const clientId = publicWidgetClient(req);
+  if (!clientId) return sendError(res, 503, 'Telegram Login Widget sozlanmoqda.');
+  if (!sameOrigin(req)) return sendError(res, 403, 'So‘rov manzili tasdiqlanmadi.');
+  const nonce = randomBytes(32).toString('base64url');
+  const signed = jwt.sign({ nonce }, process.env.JWT_SECRET, {
+    algorithm: 'HS256', audience: challengeAudience, expiresIn: '10m',
+  });
+  res.cookie(webCookie(req, 'taklif_tg_nonce'), signed, { ...cookieOptions(req), maxAge: challengeLifetime });
+  res.json({ clientId: Number(clientId), nonce });
+});
+
+app.post('/api/auth/widget', rateLimit(20), route(async (req, res) => {
+  const clientId = publicWidgetClient(req);
+  if (!clientId) return sendError(res, 503, 'Telegram Login Widget sozlanmoqda.');
+  if (!sameOrigin(req)) return sendError(res, 403, 'So‘rov manzili tasdiqlanmadi.');
+  const challenge = readCookie(req, 'taklif_tg_nonce');
+  const key = webCookie(req, 'taklif_tg_nonce');
+  res.clearCookie(key, cookieOptions(req));
+  let nonce;
+  try {
+    ({ nonce } = jwt.verify(challenge, process.env.JWT_SECRET, {
+      algorithms: ['HS256'], audience: challengeAudience,
+    }));
+  } catch {
+    return sendError(res, 401, 'Kirish vaqti tugadi. Yana urinib ko‘ring.');
+  }
+  let tg;
+  try {
+    tg = await verifyWidgetUser(req.body?.idToken, clientId, nonce);
+  } catch (error) {
+    logError('Telegram Login', error);
+    return sendError(res, 503, 'Telegram tekshiruvi vaqtincha ishlamayapti.');
+  }
+  if (!tg) return sendError(res, 401, 'Telegram akkaunti tasdiqlanmadi.');
+  const user = await upsertTelegramUser(tg);
+  res.cookie(webCookie(req, 'taklif_session'), tokenFor(user, webAudience), {
+    ...cookieOptions(req), maxAge: sessionLifetime,
+  });
+  res.json({ user: profile(user) });
+}));
+
+app.post('/api/auth/web-logout', (req, res) => {
+  if (!sameOrigin(req)) return sendError(res, 403, 'So‘rov manzili tasdiqlanmadi.');
+  res.clearCookie(webCookie(req, 'taklif_session'), cookieOptions(req));
+  res.clearCookie(webCookie(req, 'taklif_tg_nonce'), cookieOptions(req));
+  res.json({ success: true });
+});
 
 app.get('/api/auth/me', authMiddleware, route(async (req, res) => {
   const [user] = await sql`SELECT * FROM users WHERE id = ${req.user.id} AND telegram_id = ${req.user.telegramId}`;
