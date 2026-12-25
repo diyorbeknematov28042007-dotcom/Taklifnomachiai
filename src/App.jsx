@@ -188,7 +188,7 @@ function Landing({ checkingSession }) {
           <Link className="mini-button" to="/showcase">{say('Shablonlarni ko‘rish', 'Посмотреть шаблоны')}</Link>
         </div>
       </div>
-      {!checkingSession && config.value?.telegramLoginEnabled && <TelegramLogin lang={lang} onLogin={setUser} />}
+      {!checkingSession && config.value?.telegramLoginEnabled && <TelegramLogin lang={lang} />}
       {username && <a className="mini-telegram-entry" href={'https://t.me/' + username}>{say('Telegramda ochish', 'Открыть в Telegram')} <span aria-hidden="true">↗</span></a>}
     </section>
   </main>;

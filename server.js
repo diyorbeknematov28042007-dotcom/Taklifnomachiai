@@ -2,12 +2,12 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { customAlphabet } from 'nanoid';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { sql, transaction } from './server/db.js';
 import { verifiedTelegramUser, telegramMessage, telegramCall } from './server/telegram.js';
-import { verifyWidgetUser } from './server/telegram-login.js';
+import { verifyTelegramIdentity } from './server/telegram-login.js';
 import { invitationData, invitationTitle, requiredFields } from './shared/invitations.js';
 
 import { occasionById, occasionFieldError, occasionErrors } from './shared/occasion-collection.js';
@@ -22,8 +22,11 @@ const publicInvitationOrigin = new URL(process.env.INVITATION_BASE_URL ||
 const invitationLink = slug => slug ? publicInvitationOrigin + '/v/' + encodeURIComponent(slug) : null;
 const withInvitationLink = invitation => ({ ...invitation, link: invitationLink(invitation.slug) });
 const production = process.env.VERCEL_ENV === 'production';
-const widgetClientId = /^\d+$/.test(process.env.TELEGRAM_LOGIN_CLIENT_ID || '')
+const telegramClientId = /^\d+$/.test(process.env.TELEGRAM_LOGIN_CLIENT_ID || '')
   ? process.env.TELEGRAM_LOGIN_CLIENT_ID : null;
+const telegramClientSecret = process.env.TELEGRAM_LOGIN_CLIENT_SECRET;
+const callbackOrigin = new URL(process.env.TELEGRAM_LOGIN_ORIGIN || publicInvitationOrigin).origin;
+const callbackUrl = callbackOrigin + '/api/auth/telegram/callback';
 const webOrigins = new Set([
   new URL(siteUrl).origin, publicInvitationOrigin,
   ...(production ? ['https://taklifnomachi.online', 'https://www.taklifnomachi.online'] : []),
@@ -33,10 +36,10 @@ const challengeAudience = 'taklifnomachi-telegram-login';
 const sessionLifetime = 12 * 60 * 60 * 1000;
 const challengeLifetime = 10 * 60 * 1000;
 
-function publicWidgetClient(req) {
+function redirectClient(req) {
   const host = (req.get('host') || '').toLowerCase();
   const allowed = [...webOrigins].some(origin => new URL(origin).host === host);
-  return allowed && process.env.JWT_SECRET && widgetClientId ? widgetClientId : null;
+  return allowed && process.env.JWT_SECRET && telegramClientSecret && telegramClientId ? telegramClientId : null;
 }
 
 function sameOrigin(req) {
@@ -145,7 +148,7 @@ function rateLimit(limit) {
 
 app.get('/api/config', (req, res) => res.json({
   botUsername: clean(process.env.TELEGRAM_BOT_USERNAME).replace(/^@/, ''),
-  telegramLoginEnabled: Boolean(publicWidgetClient(req)),
+  telegramLoginEnabled: Boolean(redirectClient(req)),
 }));
 
 app.get('/api/health', route(async (_req, res) => {
@@ -181,52 +184,78 @@ app.post('/api/auth/telegram', rateLimit(30), route(async (req, res) => {
   res.json({ user: profile(user), token: tokenFor(user) });
 }));
 
-app.post('/api/auth/widget/challenge', rateLimit(30), (req, res) => {
-  const clientId = publicWidgetClient(req);
-  if (!clientId) return sendError(res, 503, 'Telegram Login Widget sozlanmoqda.');
-  if (!sameOrigin(req)) return sendError(res, 403, 'So‘rov manzili tasdiqlanmadi.');
-  const nonce = randomBytes(32).toString('base64url');
-  const signed = jwt.sign({ nonce }, process.env.JWT_SECRET, {
+app.get('/api/auth/telegram/start', rateLimit(30), (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const clientId = redirectClient(req);
+  if (!clientId) return sendError(res, 503, 'Telegram orqali kirish sozlanmoqda.');
+  if (req.get('host')?.toLowerCase() !== new URL(callbackOrigin).host) {
+    return res.redirect(303, callbackOrigin + '/api/auth/telegram/start');
+  }
+  const state = randomBytes(32).toString('base64url');
+  const verifier = randomBytes(32).toString('base64url');
+  const signed = jwt.sign({ state, verifier }, process.env.JWT_SECRET, {
     algorithm: 'HS256', audience: challengeAudience, expiresIn: '10m',
   });
-  res.cookie(webCookie(req, 'taklif_tg_nonce'), signed, { ...cookieOptions(req), maxAge: challengeLifetime });
-  res.json({ clientId: Number(clientId), nonce });
+  res.cookie(webCookie(req, 'taklif_tg_redirect'), signed, { ...cookieOptions(req), maxAge: challengeLifetime });
+  const authorization = new URL('https://oauth.telegram.org/auth');
+  authorization.search = new URLSearchParams({
+    client_id: clientId, redirect_uri: callbackUrl, response_type: 'code', scope: 'openid profile',
+    state, code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256',
+  }).toString();
+  res.redirect(303, authorization.href);
 });
 
-app.post('/api/auth/widget', rateLimit(20), route(async (req, res) => {
-  const clientId = publicWidgetClient(req);
-  if (!clientId) return sendError(res, 503, 'Telegram Login Widget sozlanmoqda.');
-  if (!sameOrigin(req)) return sendError(res, 403, 'So‘rov manzili tasdiqlanmadi.');
-  const challenge = readCookie(req, 'taklif_tg_nonce');
-  const key = webCookie(req, 'taklif_tg_nonce');
-  res.clearCookie(key, cookieOptions(req));
-  let nonce;
+app.get('/api/auth/telegram/callback', rateLimit(20), route(async (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  const failed = () => res.redirect(303, '/?telegram_login=failed');
+  const clientId = redirectClient(req);
+  if (!clientId || req.get('host')?.toLowerCase() !== new URL(callbackOrigin).host) return failed();
+  const { code, state } = req.query;
+  const challenge = readCookie(req, 'taklif_tg_redirect');
+  let pending;
   try {
-    ({ nonce } = jwt.verify(challenge, process.env.JWT_SECRET, {
+    pending = jwt.verify(challenge, process.env.JWT_SECRET, {
       algorithms: ['HS256'], audience: challengeAudience,
-    }));
+    });
   } catch {
-    return sendError(res, 401, 'Kirish vaqti tugadi. Yana urinib ko‘ring.');
+    return failed();
   }
-  let tg;
+  if (typeof state !== 'string' || state !== pending.state) return failed();
+  res.clearCookie(webCookie(req, 'taklif_tg_redirect'), cookieOptions(req));
+  if (typeof code !== 'string' || !code || code.length > 4096) return failed();
   try {
-    tg = await verifyWidgetUser(req.body?.idToken, clientId, nonce);
+    const tokens = await fetch('https://oauth.telegram.org/token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: 'Basic ' + Buffer.from(clientId + ':' + telegramClientSecret).toString('base64'),
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code', code, redirect_uri: callbackUrl,
+        client_id: clientId, code_verifier: pending.verifier,
+      }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!tokens.ok) return failed();
+    const { id_token: idToken } = await tokens.json();
+    const tg = await verifyTelegramIdentity(idToken, clientId);
+    if (!tg) return failed();
+    const user = await upsertTelegramUser(tg);
+    res.cookie(webCookie(req, 'taklif_session'), tokenFor(user, webAudience), {
+      ...cookieOptions(req), maxAge: sessionLifetime,
+    });
+    return res.redirect(303, '/');
   } catch (error) {
     logError('Telegram Login', error);
-    return sendError(res, 503, 'Telegram tekshiruvi vaqtincha ishlamayapti.');
+    return failed();
   }
-  if (!tg) return sendError(res, 401, 'Telegram akkaunti tasdiqlanmadi.');
-  const user = await upsertTelegramUser(tg);
-  res.cookie(webCookie(req, 'taklif_session'), tokenFor(user, webAudience), {
-    ...cookieOptions(req), maxAge: sessionLifetime,
-  });
-  res.json({ user: profile(user) });
 }));
 
 app.post('/api/auth/web-logout', (req, res) => {
   if (!sameOrigin(req)) return sendError(res, 403, 'So‘rov manzili tasdiqlanmadi.');
   res.clearCookie(webCookie(req, 'taklif_session'), cookieOptions(req));
-  res.clearCookie(webCookie(req, 'taklif_tg_nonce'), cookieOptions(req));
+  res.clearCookie(webCookie(req, 'taklif_tg_redirect'), cookieOptions(req));
   res.json({ success: true });
 });
 
