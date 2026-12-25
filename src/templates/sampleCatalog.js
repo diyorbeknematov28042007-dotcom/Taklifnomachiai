@@ -1,3 +1,4 @@
+import { withTemplatePricing } from '../../shared/template-pricing.js';
 import { occasionCollection, occasionById } from '../../shared/occasion-collection.js';
 
 const presets = [
@@ -20,7 +21,7 @@ const classics = presets.map(([id, category, name_uz, name_ru, paper, ink, motif
   id, category, name_uz, name_ru, paper, ink, motif, sample_data,
 }));
 
-export const sampleCatalog = [...occasionCollection, ...classics];
+export const sampleCatalog = [...occasionCollection, ...classics].map(withTemplatePricing);
 
 export const sampleById = new Map(sampleCatalog.map(template => [template.id, template]));
 

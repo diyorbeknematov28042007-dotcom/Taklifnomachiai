@@ -2,7 +2,7 @@ import { createContext, Suspense, useContext, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import TelegramLogin from './TelegramLogin';
-import { Copy, ExternalLink, QrCode, Send, Share2 } from 'lucide-react';
+import { ArrowRight, CircleUserRound, Copy, ExternalLink, House, Layers, Mail, Plus, QrCode, Send, Share2, Star } from 'lucide-react';
 import { occasionById, occasionFieldError, occasionErrors } from '../shared/occasion-collection';
 import OccasionTileArt from './templates/OccasionTileArt';
 import { T, catNames } from './lib/i18n';
@@ -46,12 +46,47 @@ function Status({ error, retry }) {
   </div>;
 }
 
+const amount = new Intl.NumberFormat('en-US');
+
+function TemplatePrice({ template }) {
+  const { say } = useApp();
+  return <span className="studio-price">
+    <span>{amount.format(template.price).replaceAll(',', ' ')} {say('so‘m', 'сум')}</span>
+    <span className="studio-stars" role="img" aria-label={template.stars + ' Telegram Stars'}>
+      <Star size={13} aria-hidden="true" />
+      <span aria-hidden="true">{template.stars}</span>
+    </span>
+  </span>;
+}
+
+function Wordmark() {
+  return <Link to="/" className="mini-wordmark"><Mail aria-hidden="true" />Taklifnomachi</Link>;
+}
+
+function StudioNav({ publicGallery = false, loginEnabled = false }) {
+  const { say } = useApp();
+  const { pathname } = useLocation();
+  const onCatalog = /^(?:\/templates\/|\/showcase(?:\/|$))/.test(pathname);
+  const mine = <><CircleUserRound aria-hidden="true" />{say('Mening', 'Мои')}</>;
+  return <nav className="mini-nav" aria-label={say('Asosiy navigatsiya', 'Основная навигация')}>
+    <NavLink to="/" end><House aria-hidden="true" />{say('Asosiy', 'Главная')}</NavLink>
+    <Link to={publicGallery ? '/showcase' : '/templates/all'}
+      className={onCatalog ? 'active' : undefined} aria-current={onCatalog ? 'page' : undefined}>
+      <Layers aria-hidden="true" />{say('Shablonlar', 'Шаблоны')}
+    </Link>
+    {publicGallery ? <a href={loginEnabled ? '/api/auth/telegram/start' : '#telegram-entry'}>{mine}</a>
+      : <NavLink to="/mine" end>{mine}</NavLink>}
+  </nav>;
+}
+
 function Shell({ publicGallery = false, viewport }) {
   const location = useLocation();
   const { pathname, key, search } = location;
   const navigate = useNavigate();
   const { user, say } = useApp();
-  const tabs = !publicGallery && ['/', '/mine', '/profile'].includes(pathname);
+  const home = pathname === '/';
+  const catalog = /^\/(?:templates\/|showcase(?:\/category\/|$))/.test(pathname);
+  const tabs = !publicGallery && (home || catalog || ['/mine', '/profile'].includes(pathname));
   const telegramNavigation = isTelegram && !publicGallery ? telegram.BackButton : null;
   const back = () => {
     if (new URLSearchParams(search).get('review') === '1') {
@@ -73,11 +108,14 @@ function Shell({ publicGallery = false, viewport }) {
     return () => { telegramNavigation.offClick?.(back); telegramNavigation.hide?.(); };
   }, [key, pathname, search, tabs, telegramNavigation]);
 
-  return <div className={'mini-shell' + (tabs ? ' with-tabs' : '') + (viewport.editing ? ' is-editing' : '')} style={viewport.style}>
+  return <div className={'mini-shell' + (tabs ? ' with-tabs' : '') + (home || catalog ? ' studio-shell' : '') + (viewport.editing ? ' is-editing' : '')} style={viewport.style}>
     <header className="mini-header">
-      {!tabs && <button className="mini-back" onClick={back} aria-label={say('Orqaga', 'Назад')}>←</button>}
-      <Link to="/" className="mini-wordmark"><span aria-hidden="true">✦</span> Taklifnomachi</Link>
+      {(!tabs || catalog) && <button className="mini-back" onClick={back} aria-label={say('Orqaga', 'Назад')}>←</button>}
+      <Wordmark />
       {user?.isOwner && !publicGallery && <Link to="/admin" className="mini-admin-link">Admin</Link>}
+      {home && <Link to="/profile" className="studio-profile-link" aria-label={say('Profil', 'Профиль')}>
+        <CircleUserRound aria-hidden="true" />
+      </Link>}
     </header>
     <main className="mini-main">
       {publicGallery ? <Routes>
@@ -100,11 +138,7 @@ function Shell({ publicGallery = false, viewport }) {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>}
     </main>
-    {tabs && !viewport.editing && <nav className="mini-nav" aria-label={say('Asosiy navigatsiya', 'Основная навигация')}>
-      <NavLink to="/" end><span aria-hidden="true">⌂</span>{say('Asosiy', 'Главная')}</NavLink>
-      <NavLink to="/mine"><span aria-hidden="true">▤</span>{say('Taklifnomalarim', 'Приглашения')}</NavLink>
-      <NavLink to="/profile"><span aria-hidden="true">◉</span>{say('Profil', 'Профиль')}</NavLink>
-    </nav>}
+    {tabs && !viewport.editing && <StudioNav />}
   </div>;
 }
 
@@ -175,40 +209,57 @@ function Keyed({ component: Component, field }) {
 }
 
 function Landing({ checkingSession }) {
-  const { say, lang, setUser } = useApp();
+  const { say, lang } = useApp();
   const config = useResource(() => api.request('/config'));
+  const loginEnabled = !checkingSession && config.value?.telegramLoginEnabled;
   const username = config.value?.botUsername;
-  return <main className="mini-shell mini-public">
-    <header className="mini-header"><span className="mini-wordmark"><span aria-hidden="true">✦</span> Taklifnomachi</span></header>
-    <section className="mini-section">
-      <div className="mini-hero landing-hero">
-        <div className="mini-hero-content">
-          <h1>{say('Taklifnomangizni yarating', 'Создайте приглашение')}</h1>
-          <p>{say('Shablonni tanlang va havolani mehmonlarga yuboring.', 'Выберите шаблон и отправьте ссылку гостям.')}</p>
-          <Link className="mini-button" to="/showcase">{say('Shablonlarni ko‘rish', 'Посмотреть шаблоны')}</Link>
-        </div>
-      </div>
-      {!checkingSession && config.value?.telegramLoginEnabled && <TelegramLogin lang={lang} />}
-      {username && <a className="mini-telegram-entry" href={'https://t.me/' + username}>{say('Telegramda ochish', 'Открыть в Telegram')} <span aria-hidden="true">↗</span></a>}
-    </section>
-  </main>;
+  return <div className="mini-shell with-tabs studio-shell">
+    <header className="mini-header">
+      <Wordmark />
+      {loginEnabled && <a className="studio-profile-link" href="/api/auth/telegram/start"
+        aria-label={say('Telegram orqali kirish', 'Войти через Telegram')}
+        title={say('Telegram orqali kirish', 'Войти через Telegram')}><CircleUserRound aria-hidden="true" /></a>}
+    </header>
+    <main>
+      <Home publicGallery />
+      <section id="telegram-entry" className="studio-access">
+        {loginEnabled && <TelegramLogin lang={lang} />}
+        {username && <a className="mini-telegram-entry" href={'https://t.me/' + username}>
+          {say('Telegramda ochish', 'Открыть в Telegram')} <ArrowRight size={15} aria-hidden="true" />
+        </a>}
+      </section>
+    </main>
+    <StudioNav publicGallery loginEnabled={loginEnabled} />
+  </div>;
 }
 
-function Home() {
-  const { lang, say } = useApp();
+function Home({ publicGallery = false }) {
+  const { say } = useApp();
+  const catalogUrl = publicGallery ? '/showcase' : '/templates/all';
+  const previewUrl = publicGallery ? '/showcase/preview/' : '/preview/';
   return <section className="mini-section mini-home">
-    <div className="mini-hero">
+    <div className="mini-hero studio-hero">
       <div className="mini-hero-content">
-        <h1>{say('Taklifnoma yarating', 'Создайте приглашение')}</h1>
-        <Link className="mini-button" to="/templates/all">{say('Barcha shablonlar', 'Все шаблоны')}</Link>
+        <h1>{say('Taklifnomangizni yarating', 'Создайте приглашение')}</h1>
+        <Link className="mini-button studio-create" to={catalogUrl}>
+          <Plus size={22} aria-hidden="true" />{say('Yaratish', 'Создать')}
+        </Link>
       </div>
     </div>
-    <h2>{say('Qaysi tadbir uchun?', 'Для какого события?')}</h2>
-    <div className="category-grid">
-      {categories.map(([key, icon]) => <Link to={'/templates/' + key} key={key} className={'category-card ' + key}>
-        <span className="category-mark" aria-hidden="true">{icon}</span>
-        <strong>{catNames(T[lang])[key]}</strong>
-        <span className="category-arrow" aria-hidden="true">↗</span>
+    <div className="studio-heading">
+      <h2>{say('Shablonlar', 'Шаблоны')}</h2>
+      <Link to={catalogUrl}>{say('Barchasi', 'Все')}<ArrowRight size={19} aria-hidden="true" /></Link>
+    </div>
+    <div className="studio-featured">
+      {[
+        { id: 'w9', image: 'wedding', label: say('To‘y', 'Свадьба') },
+        { id: 'l1', image: 'love', label: say('Sevgi', 'Любовь') },
+      ].map(({ id, image, label }) => <Link key={id} className="studio-card" to={previewUrl + id}>
+        <div className="studio-card-image">
+          <img src={'/media/studio/' + image + '.webp'} width={512} height={512} alt="" />
+          <TemplatePrice template={sampleById.get(id)} />
+        </div>
+        <strong>{label}</strong>
       </Link>)}
     </div>
   </section>;
@@ -261,10 +312,13 @@ function TemplateTile({ template, publicGallery }) {
   const collection = occasionById.get(template.id);
   const names = data.name1 && data.name2 ? data.name1 + ' & ' + data.name2 : data.name || data.person || data.to || preset?.sample_data.to || title;
   return <Link className="mini-template" to={(publicGallery ? '/showcase/preview/' : '/preview/') + template.id}>
-    <div className={'mini-template-art motif-' + motif + (collection ? ' occ-collection-tile' : '')} style={templatePalette(template)} aria-hidden="true">
-      {collection ? <OccasionTileArt template={collection} />
-        : <span className="mini-template-ornament">{categories.find(([key]) => key === template.category)?.[1]}</span>}
-      <span className="mini-template-sample">{collection ? title : names}</span>
+    <div className={'mini-template-art motif-' + motif + (collection ? ' occ-collection-tile' : '')} style={templatePalette(template)}>
+      <TemplatePrice template={template} />
+      <div className="mini-template-cover" aria-hidden="true">
+        {collection ? <OccasionTileArt template={collection} />
+          : <span className="mini-template-ornament">{categories.find(([key]) => key === template.category)?.[1]}</span>}
+        <span className="mini-template-sample">{collection ? title : names}</span>
+      </div>
     </div>
     <div className="mini-template-info"><strong>{title}</strong><span aria-hidden="true">↗</span></div>
   </Link>;
@@ -298,6 +352,7 @@ function TemplatePreview({ id, publicGallery = false }) {
   return <>
     <div className="mini-preview-bar">
       <h1>{name}</h1>
+      <TemplatePrice template={tpl} />
       {!publicGallery && <Link className="mini-button" to={'/create/' + tpl.category + '/' + tpl.id}>
         {say('Tanlash', 'Выбрать')}
       </Link>}

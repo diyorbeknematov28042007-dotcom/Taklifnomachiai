@@ -8,6 +8,7 @@ import path from 'node:path';
 import { sql, transaction } from './server/db.js';
 import { verifiedTelegramUser, telegramMessage, telegramCall } from './server/telegram.js';
 import { verifyTelegramIdentity } from './server/telegram-login.js';
+import { withTemplatePricing } from './shared/template-pricing.js';
 import { invitationData, invitationTitle, requiredFields } from './shared/invitations.js';
 
 import { occasionById, occasionFieldError, occasionErrors } from './shared/occasion-collection.js';
@@ -301,13 +302,13 @@ app.get('/api/templates', route(async (req, res) => {
     SELECT * FROM templates WHERE is_active = true AND (${category}::text IS NULL OR category = ${category}::text)
     ORDER BY sort_order, id
   `;
-  res.json({ templates });
+  res.json({ templates: templates.map(withTemplatePricing) });
 }));
 
 app.get('/api/templates/:id', route(async (req, res) => {
   const [template] = await sql`SELECT * FROM templates WHERE id = ${req.params.id} AND is_active = true`;
   if (!template) return sendError(res, 404, 'Shablon topilmadi.');
-  res.json({ template });
+  res.json({ template: withTemplatePricing(template) });
 }));
 
 app.get('/api/invitations/my', authMiddleware, route(async (req, res) => {
