@@ -13,6 +13,8 @@ Telegram Mini App orqali to‘y, tug‘ilgan kun, tadbir va dil izhori uchun tak
 
 `/showcase` yo‘li PostgreSQL yoki Telegram sessiyasisiz namunalarni ko‘rsatadi. Taklifnoma yaratish Mini App katalogi orqali amalga oshiriladi. Gulzor, Parijdagi tun, Ochiq osmon va Oy shu’lasi shablonlarini Mini App katalogiga qo‘shish uchun `schema.sql` dan keyin `sql/enable-editorial-templates.sql` ni qo‘llang. Fayl mavjud shablonlarga kiritilgan tahrirlarni saqlaydi.
 
+Yangi 20 ta To‘y va Dil izhori shablonlari `/showcase` galereyasida ko‘rinadi. Ularni yaratish katalogida faollashtirish uchun yangi kod joylashtirilgan muhitning bazasida `sql/enable-occasion-collection.sql` faylini ishlating. Fayl qayta ishlatilganda mavjud yozuvlarni qayta yaratmaydi. Ommaviy havolalar `/v/<slug>` ko‘rinishida. Jonli domen boshqacha bo‘lsa, Vercel’da `INVITATION_BASE_URL` ni belgilang.
+
 ## Vercel va Supabase
 
 - Alohida Supabase loyihasida `schema.sql` ni qo‘llang. SQL faylini qayta qo‘llash boshlang‘ich yozuvlarni takrorlamaydi.

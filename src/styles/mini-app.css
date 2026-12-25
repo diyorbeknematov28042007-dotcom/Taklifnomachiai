@@ -210,3 +210,6 @@
 @media (prefers-reduced-motion: reduce) {
   .mini-shell *, .guest-invitation * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+.mini-share { display: grid; gap: 11px; background: #fffaf4; border: 1px solid var(--line); padding: 13px; border-radius: 11px; }
+.mini-share h2 { margin: 0; }
+.mini-share :is(button, summary) > svg { vertical-align: middle; margin-inline-end: 6px; }

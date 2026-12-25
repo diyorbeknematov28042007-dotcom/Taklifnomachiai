@@ -1,3 +1,5 @@
+import { occasionCollection, occasionById } from '../../shared/occasion-collection.js';
+
 const presets = [
   ['w1', 'wedding', 'Oq oltin uslub', 'Белое золото', '#f8ebd8', '#614628', 'classic', { name1: 'Aziz', name2: 'Madina' }],
   ['w2', 'wedding', 'Gullar uslubi', 'Цветочный стиль', '#e7ead4', '#364b3e', 'garden', { name1: 'Jamshid', name2: 'Laylo' }],
@@ -14,9 +16,11 @@ const presets = [
   ['l3', 'love', 'Oy shu’lasi', 'Лунный свет', '#1c253b', '#f6ddac', 'lunar', { from: 'Aziz', to: 'Madina' }],
 ];
 
-export const sampleCatalog = presets.map(([id, category, name_uz, name_ru, paper, ink, motif, sample_data]) => ({
+const classics = presets.map(([id, category, name_uz, name_ru, paper, ink, motif, sample_data]) => ({
   id, category, name_uz, name_ru, paper, ink, motif, sample_data,
 }));
+
+export const sampleCatalog = [...occasionCollection, ...classics];
 
 export const sampleById = new Map(sampleCatalog.map(template => [template.id, template]));
 
@@ -29,12 +33,19 @@ export function templatePalette(template) {
 
 export function sampleInvitation(template, say) {
   const data = template.sample_data || {};
+  const collection = occasionById.get(template.id);
   const date = new Date();
   date.setDate(date.getDate() + 42);
   const localDate = [
     date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0'),
   ].join('-');
+  const dateSample = {
+    l5: { anniversaryDate: '2025-05-18' },
+    l9: { dateTime: localDate + 'T18:30' },
+    l12: { futureDate: localDate },
+  };
   return {
+    ...collection?.sampleFields, ...dateSample[template.id],
     groomName: data.name1 || 'Aziz', brideName: data.name2 || 'Madina',
     date: localDate, time: template.category === 'event' ? localDate + 'T18:00' : '18:00',
     venueName: 'Visol', address: data.loc || 'Toshkent',

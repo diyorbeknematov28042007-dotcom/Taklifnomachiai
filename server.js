@@ -9,11 +9,17 @@ import { sql, transaction } from './server/db.js';
 import { verifiedTelegramUser, telegramMessage, telegramCall } from './server/telegram.js';
 import { invitationData, invitationTitle, requiredFields } from './shared/invitations.js';
 
+import { occasionById, occasionFieldError, occasionErrors } from './shared/occasion-collection.js';
+
 const app = express();
 const siteUrl = (process.env.SITE_URL ||
   ((process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL)
     ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL
     : process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : 'http://localhost:3001')).replace(/\/+$/, '');
+const publicInvitationOrigin = new URL(process.env.INVITATION_BASE_URL ||
+  (process.env.VERCEL_ENV === 'production' ? 'https://taklifnomachi.online' : siteUrl)).origin;
+const invitationLink = slug => slug ? publicInvitationOrigin + '/v/' + encodeURIComponent(slug) : null;
+const withInvitationLink = invitation => ({ ...invitation, link: invitationLink(invitation.slug) });
 const ownerIds = new Set((process.env.TELEGRAM_OWNER_IDS || '').split(',').map(id => id.trim()).filter(Boolean));
 const makeUid = customAlphabet('0123456789abcdefghijklmnopqrstuvwxyz', 10);
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -180,7 +186,7 @@ app.get('/api/invitations/my', authMiddleware, route(async (req, res) => {
     FROM invitations i WHERE i.user_id = ${req.user.id} AND i.state <> 'deleted'
     ORDER BY i.created_at DESC LIMIT 100
   `;
-  res.json({ invitations });
+  res.json({ invitations: invitations.map(withInvitationLink) });
 }));
 
 app.get('/api/invitations/by-slug/:slug', route(async (req, res) => {
@@ -189,7 +195,7 @@ app.get('/api/invitations/by-slug/:slug', route(async (req, res) => {
     RETURNING id, template_id, category, data, slug
   `;
   if (!invitation) return sendError(res, 404, 'Taklifnoma topilmadi.');
-  res.json({ invitation });
+  res.json({ invitation: withInvitationLink(invitation) });
 }));
 
 app.get('/api/invitations/:uid', authMiddleware, route(async (req, res) => {
@@ -197,16 +203,18 @@ app.get('/api/invitations/:uid', authMiddleware, route(async (req, res) => {
     SELECT * FROM invitations WHERE uid = ${req.params.uid} AND user_id = ${req.user.id} AND state <> 'deleted'
   `;
   if (!invitation) return sendError(res, 404, 'Taklifnoma topilmadi.');
-  res.json({ invitation });
+  res.json({ invitation: withInvitationLink(invitation) });
 }));
 
 app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req, res) => {
   const { uid } = req.params;
   const { templateId, category, data, publish, customSlug } = req.body || {};
   if (!uidPattern.test(uid) || typeof templateId !== 'string') return sendError(res, 400, 'Taklifnoma ma’lumotlari xato.');
-  const fields = invitationData(category, data);
+  const fields = invitationData(category, data, templateId);
   if (!fields) return sendError(res, 400, 'Taklifnoma turi topilmadi.');
   if (publish && requiredFields[category].some(key => !fields[key])) return sendError(res, 400, 'Majburiy maydonlarni to‘ldiring.');
+  const fieldIssue = publish ? occasionFieldError(templateId, fields) : '';
+  if (fieldIssue) return sendError(res, 400, occasionErrors[fieldIssue][0]);
   const [existing] = await sql`SELECT template_id, category FROM invitations WHERE uid = ${uid} AND user_id = ${req.user.id} AND state <> 'deleted'`;
   if ((!existing || existing.template_id !== templateId || existing.category !== category) &&
       !(await sql`SELECT id FROM templates WHERE id = ${templateId} AND category = ${category} AND is_active = true`).length) {
@@ -217,7 +225,7 @@ app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req
     return sendError(res, 400, 'Havola nomida faqat lotin harflari, raqam va chiziqcha bo‘lsin.');
   }
   const slug = publish ? (custom || category + '-' + uid) : null;
-  const link = slug ? siteUrl + '/v/' + slug : null;
+  const link = invitationLink(slug);
   const state = publish ? 'published' : 'draft';
   const [invitation] = await sql`
     INSERT INTO invitations (uid, user_id, template_id, category, data, slug, link, is_free, state)
@@ -231,7 +239,7 @@ app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req
     RETURNING *
   `;
   if (!invitation) return sendError(res, 409, 'Taklifnoma identifikatori band.');
-  res.json({ invitation });
+  res.json({ invitation: withInvitationLink(invitation) });
 }));
 
 app.patch('/api/invitations/:uid', authMiddleware, route(async (req, res) => {
@@ -244,7 +252,7 @@ app.patch('/api/invitations/:uid', authMiddleware, route(async (req, res) => {
     RETURNING *
   `;
   if (!invitation) return sendError(res, 404, 'Taklifnoma topilmadi.');
-  res.json({ invitation });
+  res.json({ invitation: withInvitationLink(invitation) });
 }));
 
 app.post('/api/responses', rateLimit(15), route(async (req, res) => {
@@ -398,13 +406,16 @@ function escapeHtml(value) {
 
 app.get('/v/:slug', route(async (req, res) => {
   const [entry] = await sql`
-    SELECT category, data, slug FROM invitations WHERE slug = ${req.params.slug} AND state = 'published'
+    SELECT category, data, slug, template_id FROM invitations WHERE slug = ${req.params.slug} AND state = 'published'
   `;
   let html = await readFile(path.join(dist, 'index.html'), 'utf8');
   if (!entry) return res.status(404).type('html').send(html);
   const title = escapeHtml((invitationTitle(entry.category, entry.data) || 'Taklifnoma') + ' | Taklifnomachi');
-  const link = escapeHtml(siteUrl + '/v/' + entry.slug);
-  const image = escapeHtml(siteUrl + '/og-image.png');
+  const link = escapeHtml(invitationLink(entry.slug));
+  const image = escapeHtml(publicInvitationOrigin + (
+    occasionById.get(entry.template_id)?.image
+      ? '/media/occasion/' + occasionById.get(entry.template_id).image + '.webp' : '/og-image.png'
+  ));
   const description = 'Raqamli taklifnomani oching.';
   const tags = [
     '<title>' + title + '</title>',

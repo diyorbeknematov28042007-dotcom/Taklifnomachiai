@@ -1,6 +1,9 @@
 import { createContext, Suspense, useContext, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import QRCode from 'qrcode';
+import { Copy, ExternalLink, QrCode, Send, Share2 } from 'lucide-react';
+import { occasionById, occasionFieldError, occasionErrors } from '../shared/occasion-collection';
+import OccasionTileArt from './templates/OccasionTileArt';
 import { T, catNames } from './lib/i18n';
 import * as api from './lib/api';
 import { canRequestMessages, openWebLink, shareInTelegram, telegram } from './lib/telegram';
@@ -10,6 +13,7 @@ import { InvitationDisplay } from './templates/TemplateShared';
 import { getTemplateComponent } from './templates/templateRegistry';
 import { invitationTitle, requiredFields } from '../shared/invitations';
 import './styles/mini-app.css';
+import './templates/occasion-collection.css';
 
 const Context = createContext();
 const useApp = () => useContext(Context);
@@ -238,11 +242,13 @@ function TemplateTile({ template, publicGallery }) {
   const data = template.sample_data || preset?.sample_data || {};
   const title = lang === 'ru' ? template.name_ru || template.name_uz : template.name_uz;
   const motif = preset?.motif || template.category;
+  const collection = occasionById.get(template.id);
   const names = data.name1 && data.name2 ? data.name1 + ' & ' + data.name2 : data.name || data.person || data.to || preset?.sample_data.to || title;
   return <Link className="mini-template" to={(publicGallery ? '/showcase/preview/' : '/preview/') + template.id}>
-    <div className={'mini-template-art motif-' + motif} style={templatePalette(template)} aria-hidden="true">
-      <span className="mini-template-ornament">{categories.find(([key]) => key === template.category)?.[1]}</span>
-      <span className="mini-template-sample">{names}</span>
+    <div className={'mini-template-art motif-' + motif + (collection ? ' occ-collection-tile' : '')} style={templatePalette(template)} aria-hidden="true">
+      {collection ? <OccasionTileArt template={collection} />
+        : <span className="mini-template-ornament">{categories.find(([key]) => key === template.category)?.[1]}</span>}
+      <span className="mini-template-sample">{collection ? title : names}</span>
     </div>
     <div className="mini-template-info"><strong>{title}</strong><span aria-hidden="true">↗</span></div>
   </Link>;
@@ -256,7 +262,7 @@ function RenderInvitation({ category, templateId, data, previewMode = false, ...
     onClickCapture={previewMode ? event => { if (event.target.closest('a')) event.preventDefault(); } : undefined}>
     <InvitationDisplay.Provider value={{ lang, preview: previewMode, busy: Boolean(props.responding) }}>
       <Suspense fallback={<Status />}>
-        <Template data={data || {}} lang={lang} previewMode={previewMode} {...props} />
+        <Template templateId={templateId} data={data || {}} lang={lang} previewMode={previewMode} {...props} />
       </Suspense>
     </InvitationDisplay.Provider>
   </div>;
@@ -322,7 +328,15 @@ function Editor({ category, templateId, initial }) {
   useEffect(() => { api.storage.set(cacheKey, JSON.stringify({ uid, data, slug })); }, [cacheKey, uid, data, slug]);
   if (!fields[category]) return <Navigate to="/" replace />;
 
+  const collection = occasionById.get(templateId);
+  const extraFields = (collection?.fields || []).map(({ key, uz, ru, type }) => [key, uz, ru, type]);
+  const validateCollection = () => {
+    const issue = occasionFieldError(templateId, data);
+    if (issue) setError(say(...occasionErrors[issue]));
+    return !issue;
+  };
   const save = async (publish) => {
+    if (publish && !validateCollection()) return;
     setBusy(true);
     setError('');
     try {
@@ -334,6 +348,7 @@ function Editor({ category, templateId, initial }) {
   };
   const goToPreview = (event) => {
     event.preventDefault();
+    if (!validateCollection()) return;
     setError('');
     navigate({ pathname: location.pathname, search: '?review=1' }, { state: { editorReview: true } });
   };
@@ -346,7 +361,7 @@ function Editor({ category, templateId, initial }) {
     <section className={preview ? "mini-section editor-preview-bar" : "mini-section mini-editor"}>
       <h1>{preview ? say('Oldindan ko‘rish', 'Предпросмотр') : say('Taklifnoma ma’lumotlari', 'Данные приглашения')}</h1>
       {!preview ? <form className="mini-form" onSubmit={goToPreview}>
-        {fields[category].map(([key, uz, ru, type]) => {
+        {[...fields[category], ...extraFields].map(([key, uz, ru, type]) => {
           const props = {
             value: data[key] || '', onChange: event => setData({ ...data, [key]: event.target.value }),
             required: requiredFields[category].includes(key), maxLength: 1200,
@@ -409,20 +424,40 @@ function Sharing({ link }) {
   const { say } = useApp();
   const [qr, setQr] = useState('');
   const [notice, setNotice] = useState('');
-  useEffect(() => { QRCode.toDataURL(link, { width: 200, margin: 2 }).then(setQr).catch(() => {}); }, [link]);
-  return <>
-    <div className="mini-actions">
-      <button className="mini-button" onClick={() => shareInTelegram(link)}>{say('Telegramda ulashish', 'Отправить в Telegram')}</button>
-      <button className="mini-button light" onClick={async () => {
-        try { await navigator.clipboard.writeText(link); setNotice(say('Havola nusxalandi.', 'Ссылка скопирована.')); }
-        catch { setNotice(say('Quyidagi havolani bosib ushlab nusxalang.', 'Нажмите и удерживайте ссылку, чтобы скопировать её.')); }
-      }}>{say('Nusxalash', 'Копировать')}</button>
-      <button className="mini-button light" onClick={() => openWebLink(link)}>{say('Ochish', 'Открыть')}</button>
-    </div>
+  useEffect(() => {
+    let active = true;
+    setQr('');
+    QRCode.toDataURL(link, { width: 240, margin: 2 }).then(value => {
+      if (active) setQr(value);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [link]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setNotice(say('Sayt havolasi nusxalandi.', 'Ссылка на сайт скопирована.'));
+    } catch {
+      setNotice(say('Quyidagi havolani bosib ushlab nusxalang.', 'Нажмите и удерживайте ссылку, чтобы скопировать её.'));
+    }
+  };
+  const share = async () => {
+    if (typeof navigator.share !== 'function') return copy();
+    try { await navigator.share({ url: link }); }
+    catch (error) { if (error.name !== 'AbortError') await copy(); }
+  };
+  return <section className="mini-share">
+    <h2>{say('Sayt havolasi', 'Ссылка на сайт')}</h2>
     <a className="mini-url" href={link} onClick={event => { event.preventDefault(); openWebLink(link); }}>{link}</a>
+    <div className="mini-actions">
+      <button className="mini-button" onClick={copy}><Copy size={17} aria-hidden="true" />{say('Nusxalash', 'Копировать')}</button>
+      <button className="mini-button light" onClick={share}><Share2 size={17} aria-hidden="true" />{say('Ulashish', 'Поделиться')}</button>
+      <button className="mini-button light" onClick={() => shareInTelegram(link)}><Send size={17} aria-hidden="true" />Telegram</button>
+      <button className="mini-button light" onClick={() => openWebLink(link)}><ExternalLink size={17} aria-hidden="true" />{say('Ochish', 'Открыть')}</button>
+    </div>
     {notice && <p role="status">{notice}</p>}
-    {qr && <details><summary>QR-kod</summary><img className="mini-qr" src={qr} alt="QR-kod" width="200" height="200" /></details>}
-  </>;
+    {qr && <details><summary><QrCode size={18} aria-hidden="true" /> QR-kod</summary><img className="mini-qr" src={qr} alt="QR-kod" width="240" height="240" /></details>}
+  </section>;
 }
 
 function Detail({ uid }) {
