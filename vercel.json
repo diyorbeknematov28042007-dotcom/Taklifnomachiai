@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": { "api/index.js": { "includeFiles": "dist/index.html" } },
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/index?_route=/api/$1" },
+    { "src": "/v/([A-Za-z0-9_-]+)", "dest": "/api/index?_route=/v/$1" },
+    { "handle": "filesystem" },
+    { "src": "/.*", "dest": "/index.html" }
+  ]
+}

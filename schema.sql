@@ -1,5 +1,5 @@
 -- =============================================
--- TAKLIFNOMACHI.ONLINE — Neon PostgreSQL Schema
+-- TAKLIFNOMACHI.ONLINE — PostgreSQL Schema
 -- =============================================
 
 -- Foydalanuvchilar
@@ -85,17 +85,17 @@ CREATE TABLE IF NOT EXISTS payment_cards (
 );
 
 -- Indekslar
-CREATE INDEX idx_invitations_user ON invitations(user_id);
-CREATE INDEX idx_invitations_slug ON invitations(slug);
-CREATE INDEX idx_invitations_uid ON invitations(uid);
-CREATE INDEX idx_responses_invitation ON responses(invitation_id);
-CREATE INDEX idx_payments_code ON payments(code);
-CREATE INDEX idx_users_login ON users(login);
-CREATE INDEX idx_users_uid ON users(uid);
-CREATE INDEX idx_users_telegram ON users(telegram_id);
-CREATE INDEX idx_payments_status ON payments(status);
-CREATE INDEX idx_payments_invitation ON payments(invitation_id);
-CREATE INDEX idx_payment_cards_active ON payment_cards(is_active);
+CREATE INDEX IF NOT EXISTS idx_invitations_user ON invitations(user_id);
+CREATE INDEX IF NOT EXISTS idx_invitations_slug ON invitations(slug);
+CREATE INDEX IF NOT EXISTS idx_invitations_uid ON invitations(uid);
+CREATE INDEX IF NOT EXISTS idx_responses_invitation ON responses(invitation_id);
+CREATE INDEX IF NOT EXISTS idx_payments_code ON payments(code);
+CREATE INDEX IF NOT EXISTS idx_users_login ON users(login);
+CREATE INDEX IF NOT EXISTS idx_users_uid ON users(uid);
+CREATE INDEX IF NOT EXISTS idx_users_telegram ON users(telegram_id);
+CREATE INDEX IF NOT EXISTS idx_payments_status ON payments(status);
+CREATE INDEX IF NOT EXISTS idx_payments_invitation ON payments(invitation_id);
+CREATE INDEX IF NOT EXISTS idx_payment_cards_active ON payment_cards(is_active);
 
 -- Boshlang'ich shablonlar
 INSERT INTO templates (id, category, name_uz, name_ru, tag_uz, tag_ru, is_free, price, bg_style, accent_color, text_color, decoration, sample_data, sort_order) VALUES
@@ -109,3 +109,28 @@ INSERT INTO templates (id, category, name_uz, name_ru, tag_uz, tag_ru, is_free, 
 ('l1', 'love', 'Sevgi izhori', 'Признание в любви', 'Dil izhori', 'Признание', false, 10000, 'linear-gradient(135deg, #fce4ec 0%, #f8bbd0 50%, #f48fb1 100%)', '#c2185b', '#880e4f', 'hearts', '{"text":"Seni Sevaman"}', 8),
 ('l2', 'love', 'Yulduzli tun', 'Звёздная ночь', 'Dil izhori', 'Признание', true, 0, 'linear-gradient(135deg, #0d0221 0%, #150534 50%, #1a0a3e 100%)', '#ffd54f', '#e0d0ff', 'moon', '{"text":"Yuragimdasiz"}', 9)
 ON CONFLICT (id) DO NOTHING;
+
+-- Telegram Mini App. Keep legacy credentials and payment records for migration.
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_name VARCHAR(140);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_username VARCHAR(32);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_photo_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_rsvp BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE invitations ADD COLUMN IF NOT EXISTS views INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE invitations ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT 'published'
+  CHECK (state IN ('draft', 'published', 'archived', 'deleted'));
+UPDATE invitations SET state = 'draft' WHERE state = 'published' AND slug IS NULL;
+
+-- All data access is through the server. PostgreSQL onboarding does not expose Data API tables.
+DO $$
+DECLARE table_name text;
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
+     AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    FOREACH table_name IN ARRAY ARRAY['users','templates','invitations','responses','payments','payment_cards']
+    LOOP
+      EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', table_name);
+      EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', table_name);
+    END LOOP;
+  END IF;
+END $$;
