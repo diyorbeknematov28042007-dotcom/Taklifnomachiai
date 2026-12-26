@@ -456,21 +456,26 @@ app.post('/api/telegram/webhook', route(async (req, res) => {
   }
   const message = req.body?.message;
   if (message?.chat?.type === 'private') {
-    const command = (message.text || '').split(/[ @]/)[0];
-    const open = [{ text: 'Taklifnoma yaratish', web_app: { url: siteUrl + '/' } }];
-    const mine = [{ text: 'Taklifnomalarim', web_app: { url: siteUrl + '/mine' } }];
-    if (command === '/start' || command === '/help') await telegramMessage(message.chat.id,
-      command === '/start' ? 'Taklifnomachi orqali raqamli taklifnoma yarating.' : 'Taklifnomani yarating, havolani ulashing va javoblarni kuzating.',
-      [open, mine]);
+    const command = typeof message.text === 'string' ? message.text.trim().split(/[\s@]/)[0] : '';
+    const open = [{ text: 'Ilovani ochish', web_app: { url: publicInvitationOrigin + '/' } }];
+    if (command === '/start') {
+      await telegramMessage(message.chat.id,
+        'Assalomu alaykum! 💌\n\nTaklifnomachi’ga xush kelibsiz!\nTaklifnoma yaratish uchun quyidagi tugmani bosib ilovani oching.',
+        [open]);
+    } else if (command === '/help') {
+      const mine = [{ text: 'Taklifnomalarim', web_app: { url: publicInvitationOrigin + '/mine' } }];
+      await telegramMessage(message.chat.id,
+        'Taklifnomani yarating, havolani ulashing va javoblarni kuzating.', [open, mine]);
+    }
     if (command === '/id') await telegramMessage(message.chat.id, 'Telegram ID: ' + message.from.id);
   }
   res.sendStatus(200);
 }));
 app.post('/api/admin/telegram/configure', adminMiddleware, route(async (_req, res) => {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (!secret || !siteUrl.startsWith('https://')) return sendError(res, 503, 'Bot webhook sozlamalari yetishmayapti.');
-  await telegramCall('setWebhook', { url: siteUrl + '/api/telegram/webhook', secret_token: secret, allowed_updates: ['message'] });
-  await telegramCall('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Taklifnomachi', web_app: { url: siteUrl } } });
+  if (!secret || !publicInvitationOrigin.startsWith('https://')) return sendError(res, 503, 'Bot webhook sozlamalari yetishmayapti.');
+  await telegramCall('setWebhook', { url: publicInvitationOrigin + '/api/telegram/webhook', secret_token: secret, allowed_updates: ['message'] });
+  await telegramCall('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Ilovani ochish', web_app: { url: publicInvitationOrigin } } });
   await telegramCall('setMyCommands', { commands: [
     { command: 'start', description: 'Taklifnomachi’ni ochish' },
     { command: 'help', description: 'Yordam' },
