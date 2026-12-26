@@ -1,0 +1,52 @@
+.art-invite section.wedding-gift {
+  display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:13px; text-align:center;
+  width:100%; max-width:426px; margin:4px auto 0; position:relative;
+  color:var(--script); font:400 15px/1.4 Inter,system-ui,sans-serif;
+  background:var(--frost); border:1px solid var(--edge); border-radius:26px; box-shadow:var(--depth);
+  padding:24px clamp(11px,3.5vw,22px); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+}
+.art-invite .classic-invite .wedding-gift { width:calc(100% - 28px); margin-block:18px; }
+.art-invite section.wedding-gift h2 {
+  font:500 30px/1.2 'Playfair Display',Georgia,serif; margin:-6px 0 7px;
+  color:inherit; text-transform:none; letter-spacing:0;
+}
+.wedding-gift small { max-width:31ch; font-size:13px; }
+.gift-face {
+  width:100%; max-width:355px; aspect-ratio:1.59; position:relative; isolation:isolate; overflow:hidden;
+  background:radial-gradient(ellipse 80% 130% at 120% 94%,var(--photo-accent),transparent 88%),
+    linear-gradient(118deg,#ffffff26,transparent 30% 70%,#fffcdb20),linear-gradient(130deg,var(--button),#101426 67%,var(--button));
+  box-shadow:0 12px 24px #21162930,inset 0 1px 1px #fff8,inset 0 -1px 1px #0006;
+  color:#fff; border-radius:17px; text-align:left; font-family:Inter,system-ui,sans-serif;
+  container-type:inline-size;
+}
+.gift-face::before,.gift-face::after {
+  content:''; position:absolute; inset:-91% -23% 32% 10%; border-radius:50%; z-index:-1; transform:rotate(-16deg);
+  background:repeating-radial-gradient(ellipse,#ffecbd40 0 .6px,transparent 1px 5px);
+}
+.gift-face::after { inset:36% -11% -117% -45%; transform:rotate(18deg); }
+.gift-emblem,.gift-mark,.gift-pan,.gift-owner,.gift-bands { position:absolute; }
+.gift-emblem { display:flex; gap:6px; align-items:center; top:18%; left:8%; color:#f8d188; }
+.gift-emblem svg:first-child { width:13cqi; height:auto; filter:drop-shadow(0 1px 1px #17171780); }
+.gift-emblem svg:last-child { color:white; width:6cqi; }
+.gift-mark { right:8%; top:15%; color:#fff2d2; letter-spacing:.16em; font:bold 12px/1.2 Inter,sans-serif; font-size:3.65cqi; }
+.gift-pan {
+  left:0; width:100%; text-align:center; top:48%; text-shadow:0 1px 2px #10070a; white-space:nowrap;
+  font:500 16px/1.1 ui-monospace,'Courier New',monospace; font-size:6.6cqi; letter-spacing:.07em;
+  user-select:text; -webkit-user-select:text; font-variant-numeric:tabular-nums;
+}
+.gift-owner { bottom:14%; left:8%; width:68%; font-size:12px; font-size:3.6cqi; font-weight:600; text-transform:uppercase; letter-spacing:.08em; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+.gift-bands { bottom:10%; right:7%; color:#fff0c6; width:15%; }
+.wedding-gift .gift-copy,.gift-fields .gift-clear {
+  display:flex; justify-content:center; align-items:center; gap:8px; border:0; border-radius:16px;
+  min-height:48px; width:100%; max-width:355px; background:var(--button); color:white;
+  cursor:pointer; font:600 14px/1.35 Inter,system-ui,sans-serif; padding:10px;
+}
+.wedding-gift .gift-copy { margin-top:4px; }
+.wedding-gift .gift-manual { position:absolute; bottom:5%; width:1px; height:1px; opacity:0; padding:0; pointer-events:none; }
+.wedding-gift .gift-manual.visible { position:static; width:100%; height:44px; opacity:1; text-align:center; font-size:16px; border-radius:12px; border:1px solid; background:white; color:#212124; pointer-events:auto; }
+.gift-fields .field-grid > * { grid-column:1/-1; }
+.gift-fields .gift-clear { background:transparent; color:var(--button); margin:auto; }
+.gift-fields legend small { font:400 13px Inter,system-ui,sans-serif; }
+.gift-fields .field-grid small { color:#624f47; font:400 13px/1.5 Inter,system-ui,sans-serif; }
+.gift-fields .gift-face { margin:auto; }
+.gift-fields input[aria-invalid=true] { outline:2px solid #ac3a40; }

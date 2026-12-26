@@ -32,40 +32,23 @@
 }
 .art-invite :is(.folio,.occ-invitation,.ed-invite) { padding-bottom:env(safe-area-inset-bottom,0); }
 .art-invite .folio { --hairline:color-mix(in srgb,var(--script) 25%,transparent); }
-.art-invite :is(.folio-photo,.editorial-photo) { box-shadow:0 13px 28px rgba(var(--shadow),.22); }
-.art-invite :is(.folio-arch,.folio-cameo,.folio-portal) .folio-photo { outline-color:var(--edge); }
-.art-invite .folio-vow .folio-photo::after,.art-invite .folio-vinyl .folio-photo::after { z-index:2; }
-.art-invite .folio-vinyl .folio-photo { box-shadow:0 16px 30px rgba(var(--shadow),.35); }
 .art-invite .folio-heading { z-index:2; }
 .art-invite .folio :is(h1,h2,.folio-caption,time) { overflow-wrap:anywhere; }
 .art-invite .folio :is(h1,time) { text-wrap:balance; }
-.art-invite :is(.folio-letter,.folio aside,.folio-schedule,.folio-heading,.folio-ticket header,.folio-table header,
-  .occ-cover-inner,.occ-facts,.occ-program,.occ-note,.occ-response,.occ-polaroids figure,.occ-reveal,.occ-journey,
-  .occ-time-capsule,.occ-date-caption,.ed-letter,.ed-air-title,.ed-details,.ed-extra,
+.art-invite :is(.folio-letter,.folio aside,.folio-schedule,
+  .occ-facts,.occ-program,.occ-note,.occ-response,.occ-polaroids figure,.occ-reveal,.occ-journey,
+  .occ-time-capsule,.occ-date-caption,.ed-details,.ed-extra,
   .invite-map-card,.invite-response,.invite-response-success,:where(.love-open) > div:not(.love-hero)) {
   background:var(--frost); color:var(--script); border:1px solid var(--edge); box-shadow:var(--depth);
   -webkit-backdrop-filter:blur(18px) saturate(1.33); backdrop-filter:blur(18px) saturate(1.33);
   border-radius:24px;
 }
-.art-invite .folio .folio-heading { padding:22px 12px 20px; gap:10px; }
-.art-invite .folio:not(.folio-ticket,.folio-table,.folio-journal,.folio-gallery) .folio-heading { width:96%; }
-.art-invite .folio .folio-heading h1 { font-size:clamp(32px,9vw,51px); }
 .art-invite .folio .folio-body { gap:20px; padding-top:24px; }
 .art-invite .folio-letter { padding:24px 7%; gap:12px; font-size:clamp(21px,5.5vw,25px); }
 .art-invite .folio-letter > svg { color:var(--detail); }
 .art-invite .folio-schedule { padding:20px 6% 15px; }
 .art-invite .folio-schedule li:last-child { border:none; }
 .art-invite .folio :is(.folio-schedule,aside) h2 { color:var(--detail); }
-.art-invite :is(.folio-ticket,.folio-table) .folio-heading { background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
-.art-invite .folio.folio-ticket .folio-heading { border-top:2px dashed var(--hairline); border-radius:0; }
-.art-invite .folio.folio-table header { border:4px double var(--edge); gap:14px; padding-bottom:6px; }
-.art-invite .folio.folio-journal .folio-heading { padding:20px; border-radius:4px 24px 24px; }
-.art-invite :is(.folio-panorama,.folio-nocturne) .folio-heading {
-  background:linear-gradient(122deg,rgba(var(--shadow),.42),#14111a66); border:1px solid #fffc; color:#fffdf6;
-  text-shadow:0 1px 12px #0d0d0de6; padding:24px 18px;
-}
-.art-invite .folio.folio-panorama .folio-heading { padding-left:20px; border-left:3px solid var(--prism); border-radius:3px 22px 22px 3px; }
-.art-invite .folio.folio-gallery .folio-heading { padding-left:20px; border-radius:4px; }
 .art-invite .folio-type .folio-letter { font-size:17px; }
 .art-invite :is(.folio-open,.folio-calendar,.occ-button) {
   background:var(--button); color:#fffdf7; border:1px solid #fff4;
@@ -87,17 +70,6 @@
 .art-invite :is(.invite-map-actions a,.invite-response-choices button) { background:#fff9f2e0; color:var(--button); border:1px solid #fffc; border-radius:12px; }
 .art-invite .invite-response-choices button { font-size:13px; }
 .art-invite .invite-response-choices { gap:7px; }
-.art-invite .occ-cover { margin:14px; border-radius:30px; box-shadow:0 16px 36px rgba(var(--shadow),.2); min-height:clamp(356px,66svh,650px); }
-.art-invite .occ-cover-frame { z-index:1; }
-.art-invite .occ-cover-inner { z-index:2; padding:24px 12px; text-shadow:none; width:100%; }
-.art-invite .occ-cover .occ-art-wash { opacity:.32; }
-.art-invite .occ-cover .occ-cover-inner h1 { color:var(--script); text-shadow:none; font-size:clamp(27px,7.7vw,48px); }
-.art-invite .occ-cover :is(.occ-stamp,.occ-button) { position:relative; }
-.art-invite .occ-cover-inner > * { max-width:100%; }
-.art-invite .occ-gate .occ-cover-inner { max-width:90%; }
-.art-invite .occ-garden .occ-cover-inner { border-radius:48% 48% 18px 18px; }
-.art-invite .occ-rings .occ-cover-inner { border-radius:50%; min-height:260px; max-width:350px; align-content:center; padding:40px 19px; }
-.art-invite .occ-paper .occ-cover-inner,.art-invite .occ-film .occ-cover-inner { border-radius:5px; }
 .art-invite .occ-body { padding-top:11px; }
 .art-invite .occ-reveal .occ-note,.art-invite .occ-response .invite-response { background:none; box-shadow:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none; padding-inline:0; }
 .art-invite .occ-body .occ-reveal summary,.art-invite .occ-reveal-body,.art-invite .occ-response h2 { color:var(--script); }
@@ -105,29 +77,18 @@
 .art-invite .occ-reveal[open] { background:rgba(var(--glass),.88); }
 .art-invite .occ-date-caption { padding:12px 15px; }
 .art-invite .occ-polaroids figure img { border-radius:16px; }
-.art-invite .editorial-photo { position:relative; }
-.art-invite .editorial-photo img { position:absolute; inset:0; width:100%; height:100%; border-radius:inherit; object-fit:cover; }
-.art-invite .ed-air-hero { background:none; padding:26px 5% 0; min-height:auto; }
 .art-invite .ed-invite-body { padding-inline:5%; }
 .art-invite .ed-air-title,.art-invite .ed-details { padding:21px; }
 .art-invite .ed-details > div:first-child { border:0; }
-.art-invite .ed-air-title h1 { font-size:clamp(32px,9vw,54px); }
 .art-invite .ed-letter { outline-color:#ffffff70; }
 
 /* The original collections keep their illustration and type styles. */
-.art-invite .classic-hero,.art-invite .love-hero {
-  position:relative; isolation:isolate; overflow:hidden; margin:12px 12px 0;
-  border-radius:30px; box-shadow:0 16px 34px rgba(var(--shadow),.23);
-}
-.art-invite .classic-hero { padding-inline:13px !important; }
 .art-invite .classic-glass {
   border-radius:24px; box-shadow:var(--depth); text-shadow:0 1px 5px #0006;
   width:100%; max-width:420px; min-width:0; padding:31px 8px; position:relative; z-index:2 !important;
   color:#fffcf6; border:1px solid #fffa; background:linear-gradient(128deg,#ffffff17,transparent),rgba(var(--shadow),.56);
   -webkit-backdrop-filter:blur(9px) saturate(1.18); backdrop-filter:blur(9px) saturate(1.18);
 }
-.art-invite[data-design=b2] .classic-glass { background:var(--frost); color:var(--script); text-shadow:none; }
-.art-invite[data-design=b2] .classic-hero { background:linear-gradient(155deg,rgba(var(--veil),.36),rgba(var(--veil),.77)),var(--cover-photo) center/cover !important; }
 .art-invite .classic-glass > div { opacity:1 !important; }
 .art-invite[data-design=b2] .classic-glass > div { color:var(--script) !important; }
 .art-invite .classic-invite > div:not(.classic-hero) {
@@ -142,7 +103,7 @@
 .art-invite .classic-invite > div:not(.classic-hero) :is(p,h2) { color:var(--script) !important; }
 .art-invite .classic-invite > div:not(.classic-hero) > div { max-width:100%; }
 .art-invite .classic-invite > div:not(.classic-hero) .invite-response { box-shadow:none; border:0; background:transparent; padding-inline:0; }
-.art-invite .love-hero > :not(.cover-scene) { position:relative; z-index:2; }
+.art-invite .love-hero > :not(.edge-art,.cover-scene) { position:relative; z-index:2; }
 .art-invite .love-open > div:not(.love-hero) { background:var(--frost) !important; margin:16px !important; padding:23px 18px !important; border-radius:23px !important; }
 .art-invite .love-open .invite-response { background:none; border:0; padding-inline:0; box-shadow:none; }
 .art-invite .love-open > div:not(.love-hero) > div { color:var(--script) !important; }
@@ -150,7 +111,6 @@
   .art-invite .classic-glass { padding-inline:5px; }
   .art-invite .classic-glass > div { max-width:100%; }
   .art-invite :is(.invite-response,.invite-map-card) { padding:13px; }
-  .art-invite .occ-cover { margin-inline:9px; padding-inline:17px; }
 }
 @media(prefers-reduced-transparency:reduce) {
   .art-invite { --frost:rgb(var(--glass)); }

@@ -1,3 +1,4 @@
+import { giftDetails, validGiftNumber } from './wedding-gift.js';
 import { editionById, editionFields } from './editions.js';
 import { occasionById } from './occasion-collection.js';
 
@@ -32,10 +33,12 @@ export function invitationData(category, input, templateId) {
   const edition = editionById.get(templateId);
   if (edition && edition.category !== category) return null;
   const custom = (template?.fields || editionFields(edition)).map(field => field.key);
-  return Object.fromEntries(
+  if (category === 'wedding' && input.cardNumber != null && input.cardNumber !== '' && !validGiftNumber(input.cardNumber)) return null;
+  const fields = Object.fromEntries(
     [...requiredFields[category], ...extraFields[category], ...custom]
       .filter(key => typeof input[key] === 'string')
       .map(key => [key, input[key].trim().slice(0, 1200)])
       .filter(([key, value]) => !key.endsWith('Url') || /^https?:\/\/\S+$/i.test(value)),
   );
+  return category === 'wedding' ? { ...fields, ...giftDetails(input) } : fields;
 }

@@ -102,10 +102,14 @@ export function surfaceStyle(template, lightOnly = false) {
   const [main, second, accent] = palette.map(rgb);
   const dark = !lightOnly && brightness(rgb(template.paper)) < 132;
   const neutral = dark ? [15,13,22] : [255,253,248];
+  const stationery = mix(rgb(template.paper), neutral, dark ? .24 : .36);
   const tint = mix(neutral, main, .2);
   const ink = mix(dark ? [255,251,242] : [24,18,24], rgb(template.ink), lightOnly ? .19 : .46);
   const detail = dark ? mix([255,248,230], accent, .26) : mix([34,19,22], accent, .34);
   return {
+    '--stationery': color(stationery),
+    '--foil': color(dark ? mix([243,205,139],accent,.19) : mix([154,112,55],accent,.31)),
+    '--line-ink': color(dark ? mix([255,245,212],accent,.2) : mix([90,61,33],accent,.45)),
     '--photo-main': palette[0], '--photo-second': palette[1], '--photo-accent': palette[2],
     '--veil': tint.join(','), '--tint': color(tint), '--script': color(ink),
     '--detail': color(detail), '--prism': color(mix(accent, [255,244,207], .52)),

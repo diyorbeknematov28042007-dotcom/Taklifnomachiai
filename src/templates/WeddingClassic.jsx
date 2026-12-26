@@ -1,8 +1,9 @@
+import { WeddingGift } from './WeddingGift';
 import CoverScene from './CoverScene';
 import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
-import { Reveal, Countdown, Calendar, MapButtons, BankCard, RsvpForm, sharedKeyframes } from './TemplateShared';
+import { Reveal, Countdown, Calendar, MapButtons, RsvpForm, sharedKeyframes } from './TemplateShared';
 
 const THEME = {
   bgColor: '#fdfbf7',
@@ -41,15 +42,6 @@ const LocationShape = ({size=40, color='#996b3d'}) => (
   </svg>
 );
 
-const GiftShape = ({size=40, color='#996b3d'}) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{display:'block',margin:'0 auto'}}>
-    <rect x="3" y="8" width="18" height="13" rx="2" stroke={color} strokeWidth="1.5" fill={color} fillOpacity=".08"/>
-    <path d="M12 8v13" stroke={color} strokeWidth="1.5"/>
-    <rect x="1" y="5" width="22" height="4" rx="1.5" stroke={color} strokeWidth="1.5" fill={color} fillOpacity=".15"/>
-    <path d="M12 5c0 0-2-4-5-4s-3 3 0 4h5z" stroke={color} strokeWidth="1.2" fill={color} fillOpacity=".1"/>
-    <path d="M12 5c0 0 2-4 5-4s3 3 0 4h-5z" stroke={color} strokeWidth="1.2" fill={color} fillOpacity=".1"/>
-  </svg>
-);
 
 const StarDivider = ({color='#d4a574'}) => (
   <svg width="120" height="20" viewBox="0 0 120 20" fill="none" style={{display:'block',margin:'0 auto'}}>
@@ -80,7 +72,6 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
   const T = THEME;
   const [heroOn, setHero] = useState(false);
   const [locRef, locSeen] = useOnScreen();
-  const [giftRef, giftSeen] = useOnScreen();
 
   useEffect(() => { setHero(true); }, []);
 
@@ -93,10 +84,9 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
       `}</style>
 
       {/* HERO */}
-      <div className="classic-hero" style={{
+      <div className="classic-hero decorated-cover" style={{
         position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 20px',
-        background: 'linear-gradient(180deg, rgba(42,31,22,0.3) 0%, rgba(42,31,22,0.6) 50%, rgba(42,31,22,0.85) 100%), url(\'/media/edition/w1.webp\') center/cover',
         color: T.textLight,
       }}>
         <CoverScene />
@@ -160,21 +150,6 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
         </div>
       )}
 
-      {/* GIFT CARD */}
-      {d.cardNumber && (
-        <div className="classic-panel" ref={giftRef} style={{ padding: '50px 20px', textAlign: 'center', background: T.bgColor }}>
-          <div style={{ marginBottom:10, opacity: giftSeen ? 1 : 0, transform: giftSeen ? 'scale(1)' : 'scale(0.3)', transition: 'all .6s cubic-bezier(.175,.885,.32,1.275)' }}>
-            <GiftShape size={44} color={T.accent}/>
-          </div>
-          <h2 style={{ fontFamily: T.fontDisplay, fontSize: 24, fontWeight: 600, marginBottom: 12, opacity: giftSeen ? 1 : 0, transform: giftSeen ? 'translateY(0)' : 'translateY(20px)', transition: 'all .6s ease .1s' }}>To'yona va tabriklar</h2>
-          <p style={{ fontSize: 14, color: T.textMuted, lineHeight: 1.6, maxWidth: 320, margin: '0 auto 24px', opacity: giftSeen ? 1 : 0, transition: 'all .6s ease .25s' }}>
-            Sizning tilaklaringiz va to'yonangiz biz uchun qadrli.
-          </p>
-          <div style={{ opacity: giftSeen ? 1 : 0, transform: giftSeen ? 'translateY(0)' : 'translateY(20px)', transition: 'all .8s ease .4s' }}>
-            <BankCard cardNumber={d.cardNumber} ownerName={d.groomName} accentFrom={T.accentLight} accentTo={T.accentDark} />
-          </div>
-        </div>
-      )}
 
       {/* RSVP */}
       <Reveal className="classic-panel" style={{ padding: '50px 24px 40px', textAlign: 'center', background: `linear-gradient(180deg,${T.bgColor},#f0e8dc)` }}>
@@ -182,6 +157,8 @@ export default function WeddingClassic({ data, invitation, onRespond, sent }) {
         <h2 style={{ fontFamily: T.fontDisplay, fontSize: 24, fontWeight: 600, marginBottom: 20 }}>Javobingiz</h2>
         <RsvpForm onRespond={onRespond} sent={sent} accentColor={T.accent} textColor={T.textDark} />
       </Reveal>
+
+      <WeddingGift data={d} />
 
       {/* FOOTER */}
       <div style={{ padding: '28px 20px', textAlign: 'center', background: '#f0e8dc' }}>

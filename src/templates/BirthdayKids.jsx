@@ -28,7 +28,7 @@ export default function BirthdayKids({ data, lang, templateId, onRespond, sent }
       `}</style>
 
       {/* HERO */}
-      <div className="classic-hero" style={{
+      <div className="classic-hero decorated-cover" style={{
         position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 24px',
         background: 'linear-gradient(180deg, #ffeef8 0%, #fff0f6 30%, #fce4ec 100%)',
@@ -36,7 +36,6 @@ export default function BirthdayKids({ data, lang, templateId, onRespond, sent }
       }}>
         <CoverScene />
         <div className="classic-glass" style={{ opacity: heroOn ? 1 : 0, transform: heroOn ? 'translateY(0) scale(1)' : 'translateY(30px) scale(0.9)', transition: 'all 1s ease', position: 'relative', zIndex: 1 }}>
-          <img src="/media/edition/b2.webp" width="170" height="170" alt="" style={{ borderRadius:'50%', border:'6px solid white', marginBottom: 12 }} />
           <div style={{ fontSize: 11, letterSpacing: 4, textTransform: 'uppercase', color: accent, fontWeight: 600, marginBottom: 12 }}>Tug'ilgan kun bayramiga</div>
           <div style={{ fontFamily: F, fontSize: 36, fontWeight: 700, color: '#2d2d2d', lineHeight: 1.15 }}>
             {person}

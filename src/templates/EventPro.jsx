@@ -24,17 +24,13 @@ export default function EventPro({ data, lang, templateId, onRespond, sent }) {
       `}</style>
 
       {/* HERO */}
-      <div className="classic-hero" style={{
+      <div className="classic-hero decorated-cover" style={{
         position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 24px',
-        background: templateId === 'e2'
-          ? 'linear-gradient(#11465344, #123330ee), url(/media/edition/e2.webp) center/cover'
-          : 'linear-gradient(#121b3255, #111c32ee), url(/media/edition/e1.webp) center/cover',
         color: '#fff',
       }}>
         <CoverScene />
         <div className="classic-glass" style={{ opacity: heroOn ? 1 : 0, transform: heroOn ? 'translateY(0)' : 'translateY(30px)', transition: 'all 1s ease' }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🎤</div>
           <div style={{ fontSize: 11, letterSpacing: 6, textTransform: 'uppercase', opacity: .6, marginBottom: 16 }}>Taklif</div>
           <div style={{ fontFamily: F, fontSize: 32, fontWeight: 700, letterSpacing: 1, lineHeight: 1.2, maxWidth: 320 }}>
             {eventName}

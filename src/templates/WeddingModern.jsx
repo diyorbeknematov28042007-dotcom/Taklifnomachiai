@@ -1,8 +1,9 @@
+import { WeddingGift } from './WeddingGift';
 import CoverScene from './CoverScene';
 import { eventTime } from '../../shared/dates';
 import { useState, useEffect } from 'react';
 import useOnScreen from './useOnScreen';
-import { Reveal, Countdown, Calendar, MapButtons, BankCard, RsvpForm, sharedKeyframes } from './TemplateShared';
+import { Reveal, Countdown, Calendar, MapButtons, RsvpForm, sharedKeyframes } from './TemplateShared';
 
 // RANGLAR — namunadan olingan
 const T = {
@@ -92,21 +93,11 @@ const LocationPin = ({size=44, color='#1a3c2a'}) => (
   </svg>
 );
 
-const GiftIcon = ({size=44, color='#1a3c2a'}) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{display:'block',margin:'0 auto'}}>
-    <rect x="3" y="8" width="18" height="13" rx="2" stroke={color} strokeWidth="1.5" fill={color} fillOpacity=".08"/>
-    <path d="M12 8v13" stroke={color} strokeWidth="1.5"/>
-    <rect x="1" y="5" width="22" height="4" rx="1.5" stroke={color} strokeWidth="1.5" fill={color} fillOpacity=".12"/>
-    <path d="M12 5c0 0-2-4-5-4s-3 3 0 4h5z" stroke={color} strokeWidth="1.2" fill={color} fillOpacity=".08"/>
-    <path d="M12 5c0 0 2-4 5-4s3 3 0 4h-5z" stroke={color} strokeWidth="1.2" fill={color} fillOpacity=".08"/>
-  </svg>
-);
 
 export default function WeddingModern({ data, invitation, onRespond, sent }) {
   const d = data || {};
   const [heroOn, setHero] = useState(false);
   const [locRef, locSeen] = useOnScreen();
-  const [giftRef, giftSeen] = useOnScreen();
 
   useEffect(() => { setHero(true); }, []);
 
@@ -118,10 +109,9 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
       `}</style>
 
       {/* ============ HERO — Islomiy masjid rasmli ============ */}
-      <div className="classic-hero" style={{
+      <div className="classic-hero decorated-cover" style={{
         position:'relative', minHeight: 'min(100svh, 700px)', display:'flex', flexDirection:'column',
         alignItems:'center', justifyContent:'center', textAlign:'center', padding:'40px 24px',
-        background:`linear-gradient(180deg, rgba(15,40,24,0.5) 0%, rgba(26,60,42,0.75) 50%, rgba(15,40,24,0.92) 100%), url('/media/edition/w2.webp') center top/cover`,
         color:T.textLight, overflow:'hidden',
       }}>
         <CoverScene />
@@ -201,20 +191,6 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
         </div>
       )}
 
-      {/* ============ SOVG'A — Oq fon ============ */}
-      {d.cardNumber && (
-        <div className="classic-panel" ref={giftRef} style={{padding:'50px 20px', textAlign:'center', background:'#fff', position:'relative', overflow:'hidden'}}>
-          <FloralCorner position='bottom-right' color={T.goldDim} size={130}/>
-          <FloralCorner position='bottom-left' color={T.goldDim} size={130}/>
-          <SectionTitle color={T.goldDim}><span style={{color:T.textDark}}>Sovg'a</span></SectionTitle>
-          <div style={{opacity:giftSeen?1:0, transform:giftSeen?'translateY(0)':'translateY(20px)', transition:'all .8s ease'}}>
-            <p style={{fontSize:14, color:T.textMuted, lineHeight:1.6, maxWidth:320, margin:'0 auto 20px'}}>
-              Sizning samimiy tilaklaringiz biz uchun eng katta sovg'a. Agar xohlasangiz, karta orqali tabrik yo'llashingiz mumkin.
-            </p>
-            <BankCard cardNumber={d.cardNumber} ownerName={d.groomName} cardType="HUMO" accentFrom={T.green} accentTo={T.greenLight} />
-          </div>
-        </div>
-      )}
 
       {/* ============ RSVP — Yashil fon ============ */}
       <Reveal className="classic-panel" style={{padding:'50px 24px 40px', textAlign:'center', background:T.green}}>
@@ -222,6 +198,8 @@ export default function WeddingModern({ data, invitation, onRespond, sent }) {
         <div style={{fontSize:14, color:T.goldLight, opacity:.7, marginBottom:20}}>Ishtirokingiz biz uchun muhim</div>
         <RsvpForm onRespond={onRespond} sent={sent} accentColor={T.gold} accentBg={T.green} textColor={T.textLight} />
       </Reveal>
+
+      <WeddingGift data={d} />
 
       {/* ============ FOOTER ============ */}
       <div style={{background:T.green, padding:'16px 0'}}><FloralDivider color={T.gold}/></div>

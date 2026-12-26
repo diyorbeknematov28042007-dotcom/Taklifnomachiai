@@ -1,6 +1,7 @@
+import { WeddingGift } from './WeddingGift';
 import CoverScene from './CoverScene';
 import { formatDate as dateLabel } from '../../shared/dates';
-import { coverFor } from '../../shared/cover';
+import { FramedTitle } from './EdgeArt';
 import { useState } from 'react';
 import { Archive, CalendarDays, ChevronDown, Clapperboard, Gem, Heart, Hourglass, MapPin, Sparkles, Star } from 'lucide-react';
 import { occasionById } from '../../shared/occasion-collection';
@@ -10,21 +11,6 @@ import { artUrl, OccasionIcon } from './OccasionTileArt';
 const lines = (text, limit) => typeof text === 'string'
   ? text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, limit) : [];
 const label = (lang, uz, ru) => lang === 'ru' ? ru : uz;
-
-function Art({ template }) {
-  return <>
-    <img className="occ-art" src={coverFor(template.id)} alt="" decoding="async" />
-    <div className="occ-art-wash" aria-hidden="true" />
-    <CoverScene />
-  </>;
-}
-
-function Stamp({ template, className = '' }) {
-  return <span className={'occ-stamp ' + className} aria-hidden="true">
-    {template.sticker ? <img src={artUrl('sticker-' + template.sticker)} alt="" />
-      : <OccasionIcon name={template.icon} size={34} strokeWidth={1.4} />}
-  </span>;
-}
 
 function RevealNote({ title, children }) {
   return <details className="occ-reveal">
@@ -44,13 +30,12 @@ function Response({ template, lang, previewMode, sent, onRespond, responding, we
 function WeddingCover({ template, data, lang, open, toggle }) {
   const heading = [data.groomName, data.brideName].filter(Boolean);
   const date = dateLabel(data.date, lang);
-  return <header className="occ-cover occ-wedding-cover">
-    <Art template={template} />
-    <div className="occ-cover-frame" aria-hidden="true" />
+  return <header className="decorated-cover occ-cover occ-wedding-cover">
+    <CoverScene />
     <div className="occ-cover-inner">
-      <Stamp template={template} />
+      {template.skin !== 'paper' && <span className="folio-caption">{label(lang, 'Nikoh to‘yi', 'Свадьба')}</span>}
       {template.skin === 'paper' && <p className="occ-edition">{label(lang, 'Nikoh xabarnomasi', 'Свадебный вестник')}</p>}
-      <h1>{heading.length ? heading.map((name, index) => <span key={index}>{index > 0 && <i> &amp; </i>}{name}</span>)
+      <h1>{heading.length ? <FramedTitle first={heading[0]} second={heading[1]} />
         : label(lang, 'To‘y taklifnomasi', 'Свадебное приглашение')}</h1>
       {date && <time dateTime={data.date}>{date}</time>}
       {template.skin === 'ticket' && <span className="occ-perforation" aria-hidden="true" />}
@@ -85,6 +70,7 @@ function Wedding({ template, data, lang, ...props }) {
       {data.address && !props.previewMode && <MapButtons address={data.address} googleMapsUrl={data.googleMapsUrl}
         yandexMapsUrl={data.yandexMapsUrl} />}
       <Response template={template} lang={lang} wedding {...props} />
+      <WeddingGift data={data} />
     </div>
   </>;
 }
@@ -93,11 +79,10 @@ function LoveCover({ template, data, lang }) {
   const recipient = data.loveTo;
   const title = ['reasons', 'film', 'seasons', 'apology', 'date', 'future', 'proposal'].includes(template.skin)
     ? template[lang === 'ru' ? 'name_ru' : 'name_uz'] : recipient || template[lang === 'ru' ? 'name_ru' : 'name_uz'];
-  return <header className="occ-cover occ-love-cover">
-    <Art template={template} />
-    <div className="occ-cover-frame" aria-hidden="true" />
+  return <header className="decorated-cover occ-cover occ-love-cover">
+    <CoverScene />
     <div className="occ-cover-inner">
-      <Stamp template={template} />
+      <span className="folio-caption">{label(lang, 'Senga maktub', 'Письмо для тебя')}</span>
       <h1>{title}</h1>
       {recipient && title !== recipient && <p>{label(lang, 'Kimga', 'Для')} · {recipient}</p>}
     </div>

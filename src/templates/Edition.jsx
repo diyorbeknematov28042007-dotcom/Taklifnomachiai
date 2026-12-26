@@ -1,8 +1,9 @@
+import { WeddingGift } from './WeddingGift';
 import CoverScene from './CoverScene';
 import { useState } from 'react';
 import { CalendarPlus, ChevronDown, Disc3, MailOpen, Sparkles } from 'lucide-react';
 import { editionById } from '../../shared/editions';
-import { coverFor } from '../../shared/cover';
+import { FramedTitle } from './EdgeArt';
 import { eventTime, formatDate } from '../../shared/dates';
 import { invitationTitle } from '../../shared/invitations';
 import { Countdown, MapButtons, RsvpForm } from './TemplateShared';
@@ -57,11 +58,11 @@ export default function Edition({ templateId, lang, data: d, onRespond, sent, pr
   const dark = parseInt(paper.slice(1, 3), 16) < 130;
   return <article className={'folio folio-' + layout + (opened ? ' is-open' : '')}
     style={{ '--paper-tone': paper, '--pen': ink, '--strong': dark ? paper : ink, '--light': dark ? ink : paper }}>
-    <header>
-      <div className="folio-photo"><img src={coverFor(templateId)} alt="" /><CoverScene /></div>
+    <header className="decorated-cover">
+      <CoverScene />
       <div className="folio-heading">
         <div className="folio-caption">{caption}</div>
-        <h1>{title}</h1>
+        <h1>{category === 'wedding' ? <FramedTitle first={d.groomName} second={d.brideName}/> : title}</h1>
         {date && <time dateTime={date}>{formatDate(date, lang, date.includes('T'))}</time>}
         {folded && <button type="button" className="folio-open" onClick={() => setOpened(true)}>
           <Icon size={19} aria-hidden="true" />
@@ -94,6 +95,7 @@ export default function Edition({ templateId, lang, data: d, onRespond, sent, pr
         <h2>{love ? say('Javob xati', 'Ответное письмо') : say('Bizga xabar bering', 'Сообщите нам')}</h2>
         <RsvpForm onRespond={onRespond} sent={sent} showRsvp={!love} accentColor={dark ? paper : ink} />
       </section>
+      {category === 'wedding' && <WeddingGift data={d} />}
     </div>}
   </article>;
 }

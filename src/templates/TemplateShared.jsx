@@ -130,37 +130,6 @@ export function MapButtons({ address, venueName, googleMapsUrl, yandexMapsUrl })
   </div>;
 }
 
-// ==================== BANK CARD ====================
-export function BankCard({ cardNumber, ownerName, cardType = 'HUMO', accentFrom = '#d4a574', accentTo = '#b8863a' }) {
-  const [copied, setCopied] = useState(false);
-  if (!cardNumber) return null;
-  const fmt = cardNumber.replace(/\s/g, '').replace(/(\d{4})/g, '$1 ').trim();
-  const copy = () => { navigator.clipboard?.writeText(cardNumber.replace(/\s/g, '')).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }); };
-
-  return (
-    <div style={{ textAlign: 'center' }}>
-      <div style={{
-        background: `linear-gradient(135deg, ${accentFrom}, ${accentTo})`,
-        borderRadius: 16, padding: 22, maxWidth: 320, margin: '0 auto', color: '#fff',
-        boxShadow: `0 8px 32px ${accentFrom}55`, position: 'relative', overflow: 'hidden', textAlign: 'left',
-      }}>
-        <div style={{ width: 34, height: 26, background: '#e6b84d', borderRadius: 5, marginBottom: 14 }} />
-        <div style={{ position: 'absolute', top: 20, right: 20, fontSize: 13, fontWeight: 600, opacity: .8, letterSpacing: 1 }}>{cardType}</div>
-        <div style={{ fontFamily: "'Courier New',monospace", fontSize: 19, letterSpacing: 2.5, marginBottom: 14 }}>{fmt}</div>
-        <div style={{ fontSize: 9, opacity: .5, textTransform: 'uppercase', letterSpacing: 1 }}>Karta egasi</div>
-        <div style={{ fontSize: 15, fontWeight: 700, letterSpacing: 1, marginTop: 2 }}>{(ownerName || '').toUpperCase()}</div>
-        <div style={{ position: 'absolute', bottom: 18, right: 18, width: 32, height: 32, border: '2px solid rgba(255,255,255,0.3)', borderRadius: '50%' }} />
-      </div>
-      <button onClick={copy} style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-        width: '100%', maxWidth: 320, margin: '14px auto 0', padding: 14,
-        background: '#fff', border: '1.5px solid #e0d5c7', borderRadius: 12,
-        fontFamily: "'Cormorant Garamond',serif", fontSize: 15, fontWeight: 600, cursor: 'pointer', color: '#3a3a3a',
-      }}>{copied ? '✅ Nusxalandi!' : '📋 Karta raqamini nusxalash'}</button>
-    </div>
-  );
-}
-
 // ==================== RSVP FORM ====================
 export function RsvpForm({ onRespond, sent, busy = false, showRsvp = true, accentColor = '#74452f' }) {
   const { lang, preview, busy: invitationBusy } = useContext(InvitationDisplay);

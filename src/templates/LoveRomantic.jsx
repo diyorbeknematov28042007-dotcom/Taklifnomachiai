@@ -53,8 +53,7 @@ Seni sevaman. Doimo.`;
 
       {/* ============ KONVERT SAHIFASI ============ */}
       {stage < 3 && (
-        <div className="love-hero" style={{
-          background: night ? 'linear-gradient(#090924aa,#11122ed9),url(/media/edition/l2.webp) center/cover' : 'linear-gradient(#37092188,#2a0a15cc),url(/media/edition/l1.webp) center/cover',
+        <div className="love-hero decorated-cover" style={{
           minHeight: 'min(100svh, 640px)', display: 'flex', flexDirection: 'column',
           alignItems: 'center', justifyContent: 'center', padding: '40px 24px',
           position: 'relative',
@@ -166,9 +165,8 @@ Seni sevaman. Doimo.`;
       {stage >= 3 && (
         <div className="love-open">
           {/* Xat sarlavhasi */}
-          <div className="love-hero" style={{
+          <div className="love-hero decorated-cover" style={{
             padding: '60px 28px 40px', textAlign: 'center',
-            background: night ? 'linear-gradient(#12163677,#121836),url(/media/edition/l2.webp) center/cover' : 'linear-gradient(#37092177,#290b16),url(/media/edition/l1.webp) center/cover',
           }}>
             <CoverScene />
             <div style={{

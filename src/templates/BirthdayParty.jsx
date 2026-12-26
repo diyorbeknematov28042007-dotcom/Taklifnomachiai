@@ -27,15 +27,13 @@ export default function BirthdayParty({ data, lang, templateId, onRespond, sent 
       `}</style>
 
       {/* HERO */}
-      <div className="classic-hero" style={{
+      <div className="classic-hero decorated-cover" style={{
         position: 'relative', minHeight: 'min(100svh, 700px)', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '40px 24px',
-        background: 'linear-gradient(#461c4455, #351531c9), url(/media/edition/b1.webp) center/cover',
         color: '#fff', overflow: 'hidden',
       }}>
         <CoverScene />
         <div className="classic-glass" style={{ opacity: heroOn ? 1 : 0, transform: heroOn ? 'translateY(0)' : 'translateY(30px)', transition: 'all 1s ease', position: 'relative', zIndex: 1 }}>
-          <div style={{ fontSize: 56, marginBottom: 8, animation: 'float 3s ease-in-out infinite' }}>🎂</div>
           <div style={{ fontSize: 12, letterSpacing: 5, textTransform: 'uppercase', opacity: .8, marginBottom: 12 }}>Tug'ilgan kun</div>
           <div style={{ fontFamily: F, fontSize: 38, fontWeight: 700, textShadow: '0 2px 20px rgba(0,0,0,0.2)', lineHeight: 1.15 }}>
             {person.toUpperCase()}

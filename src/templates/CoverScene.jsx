@@ -1,3 +1,4 @@
+import { EdgeArt } from './EdgeArt';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Motif, Tracery } from './SceneArt';
 import { scenes } from './artDirection';
@@ -14,7 +15,9 @@ const sizeByShape = {
 function Particles({ spec }) {
   const [scene, shape, motion, count] = spec;
   return Array.from({ length:count }, (_, i) => {
-    const x = (i * 37 + 12) % 89 + 4;
+    const drift = ['glint','hover','sway','petals','rise','rain','fold','weave','toss'].includes(motion);
+    const inset = 3 + (i * 7) % 15;
+    const x = drift ? (i % 2 ? 94 - inset : inset) : (i * 37 + 12) % 89 + 4;
     const y = (i * 23 + 5) % 82 + 8;
     const duration = ({ rain: 2.9, glint: 3.6, petals: 7.2, race: 4, orbit: 22, rise:9,
       breeze:12, shoot:6, steps:6, flight:11, travel:10, launch:8, hover:4.5, toss:7, weave:8, fold:9, sway:6 })[motion];
@@ -81,10 +84,13 @@ export default function CoverScene() {
       document.removeEventListener('visibilitychange', sync);
     };
   }, []);
-  return <div ref={ref} className={'cover-scene scene-' + scene + ' path-' + motion + ' shape-' + shape} aria-hidden="true">
-    <div className="scene-light" />
-    <Tracery scene={scene} />
-    <Particles spec={spec} />
-    {tap && <TapBloom key={tap.key} tap={tap} shape={shape} />}
-  </div>;
+  return <>
+    <EdgeArt id={id} />
+    <div ref={ref} className={'cover-scene scene-' + scene + ' path-' + motion + ' shape-' + shape} aria-hidden="true">
+      <div className="scene-light" />
+      <Tracery scene={scene} />
+      <Particles spec={spec} />
+      {tap && <TapBloom key={tap.key} tap={tap} shape={shape} />}
+    </div>
+  </>;
 }

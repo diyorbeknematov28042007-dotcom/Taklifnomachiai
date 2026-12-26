@@ -1,3 +1,5 @@
+import { readGift, storeGift } from './server/wedding-gift.js';
+import { validGiftNumber } from './shared/wedding-gift.js';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -324,16 +326,16 @@ app.get('/api/invitations/my', authMiddleware, route(async (req, res) => {
     FROM invitations i WHERE i.user_id = ${req.user.id} AND i.state <> 'deleted'
     ORDER BY i.created_at DESC LIMIT 100
   `;
-  res.json({ invitations: invitations.map(withInvitationLink) });
+  res.json({ invitations: invitations.map(item => withInvitationLink(readGift(item))) });
 }));
 
 app.get('/api/invitations/by-slug/:slug', route(async (req, res) => {
   const [invitation] = await sql`
     UPDATE invitations SET views = views + 1 WHERE slug = ${req.params.slug} AND state = 'published'
-    RETURNING id, template_id, category, data, slug
+    RETURNING id, uid, template_id, category, data, slug
   `;
   if (!invitation) return sendError(res, 404, 'Taklifnoma topilmadi.');
-  res.json({ invitation: withInvitationLink(invitation) });
+  res.json({ invitation: withInvitationLink(readGift(invitation, { guest: true })) });
 }));
 
 app.get('/api/invitations/:uid', authMiddleware, route(async (req, res) => {
@@ -341,13 +343,16 @@ app.get('/api/invitations/:uid', authMiddleware, route(async (req, res) => {
     SELECT * FROM invitations WHERE uid = ${req.params.uid} AND user_id = ${req.user.id} AND state <> 'deleted'
   `;
   if (!invitation) return sendError(res, 404, 'Taklifnoma topilmadi.');
-  res.json({ invitation: withInvitationLink(invitation) });
+  res.json({ invitation: withInvitationLink(readGift(invitation, { edit: true })) });
 }));
 
 app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req, res) => {
   const { uid } = req.params;
   const { templateId, category, data, publish, customSlug } = req.body || {};
   if (!uidPattern.test(uid) || typeof templateId !== 'string') return sendError(res, 400, 'Taklifnoma ma’lumotlari xato.');
+  if (category === 'wedding' && data?.cardNumber != null && data.cardNumber !== '' && !validGiftNumber(data.cardNumber)) {
+    return sendError(res, 400, 'To‘yona kartasining 16 xonali raqamini tekshiring.');
+  }
   const fields = invitationData(category, data, templateId);
   if (!fields) return sendError(res, 400, 'Taklifnoma turi topilmadi.');
   if (typeof publish !== 'boolean') return sendError(res, 400, 'Nashr holati xato.');
@@ -370,7 +375,7 @@ app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req
   const state = publish ? 'published' : 'draft';
   const [invitation] = await sql`
     INSERT INTO invitations (uid, user_id, template_id, category, data, slug, link, is_free, state)
-    VALUES (${uid}, ${req.user.id}, ${templateId}, ${category}, ${JSON.stringify(fields)}, ${slug}, ${link}, true, ${state})
+    VALUES (${uid}, ${req.user.id}, ${templateId}, ${category}, ${JSON.stringify(storeGift(uid, fields))}, ${slug}, ${link}, true, ${state})
     ON CONFLICT (uid) DO UPDATE SET data = EXCLUDED.data, template_id = EXCLUDED.template_id,
       category = EXCLUDED.category,
       slug = COALESCE(invitations.slug, EXCLUDED.slug),
@@ -383,20 +388,21 @@ app.put('/api/invitations/:uid', authMiddleware, rateLimit(60), route(async (req
   if (!invitation) return sendError(res, 409, existing
     ? 'Mavjud taklifnomani saqlash uchun barcha majburiy maydonlarni to‘ldiring.'
     : 'Taklifnoma identifikatori band.');
-  res.json({ invitation: withInvitationLink(invitation) });
+  res.json({ invitation: withInvitationLink(readGift(invitation)) });
 }));
 
 app.patch('/api/invitations/:uid', authMiddleware, route(async (req, res) => {
   const state = req.body?.state;
   if (!['archived', 'published', 'deleted'].includes(state)) return sendError(res, 400, 'Holat xato.');
   const [invitation] = await sql`
-    UPDATE invitations SET state = ${state}
+    UPDATE invitations SET state = ${state},
+      data = CASE WHEN ${state} = 'deleted' THEN data - 'giftBox' - 'cardNumber' - 'cardOwner' ELSE data END
     WHERE uid = ${req.params.uid} AND user_id = ${req.user.id} AND state <> 'deleted'
       AND (${state} = 'deleted' OR slug IS NOT NULL)
     RETURNING *
   `;
   if (!invitation) return sendError(res, 404, 'Taklifnoma topilmadi.');
-  res.json({ invitation: withInvitationLink(invitation) });
+  res.json({ invitation: withInvitationLink(readGift(invitation)) });
 }));
 
 app.post('/api/responses', rateLimit(15), route(async (req, res) => {
@@ -538,7 +544,7 @@ app.get('/api/admin/invitations', adminMiddleware, async (req, res) => {
         (SELECT COUNT(*) FROM responses r WHERE r.invitation_id = i.id) as response_count
       FROM invitations i LEFT JOIN users u ON i.user_id = u.id LEFT JOIN templates t ON i.template_id = t.id
       ORDER BY i.created_at DESC LIMIT 100`;
-    res.json({ invitations: r });
+    res.json({ invitations: r.map(item => readGift(item)) });
   } catch (e) { logError('adminInv', e); res.status(500).json({ error: 'Server xatosi' }); }
 });
 

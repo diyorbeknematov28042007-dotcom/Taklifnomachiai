@@ -11,6 +11,8 @@ import * as api from './lib/api';
 import { canRequestMessages, openWebLink, shareInTelegram, telegram } from './lib/telegram';
 import { useMiniViewport } from './lib/useMiniViewport';
 import { sampleById, sampleCatalog, sampleInvitation, sampleProgram, suggestedText, templatePalette } from './templates/sampleCatalog';
+import { giftDetails, validGiftNumber, withoutGift } from '../shared/wedding-gift';
+import { GiftFields } from './templates/WeddingGift';
 import { InvitationDisplay } from './templates/TemplateShared';
 import { getTemplateComponent } from './templates/templateRegistry';
 import { invitationTitle, requiredFields } from '../shared/invitations';
@@ -19,6 +21,8 @@ import './templates/occasion-collection.css';
 import { surfaceStyle } from './templates/artDirection';
 import { InvitationArt } from './templates/CoverScene';
 import './templates/glass.css';
+import './templates/stationery.css';
+import { EdgeArt } from './templates/EdgeArt';
 
 const Context = createContext();
 const useApp = () => useContext(Context);
@@ -372,10 +376,18 @@ function Catalog({ category, publicGallery = false }) {
 function TemplateTile({ template, publicGallery, remember, starred, toggle }) {
   const { lang, say } = useApp();
   const title = lang === 'ru' ? template.name_ru || template.name_uz : template.name_uz;
+  const sample = template.sample_data || {};
+  const lettering = {
+    wedding: (sample.name1 || 'Aziz') + ' & ' + (sample.name2 || 'Madina'),
+    birthday: sample.person || (template.id === 'b3' ? 'Asal' : 'Aziza'),
+    event: say('Taklifnoma', 'Приглашение'),
+    love: sample.to || 'Madina',
+  }[template.category];
   return <article className="catalog-card" style={surfaceStyle(sampleById.get(template.id), true)}>
     <Link className="mini-template" onClick={remember} to={(publicGallery ? '/showcase/preview/' : '/preview/') + template.id}>
       <div className="mini-template-art" style={templatePalette(template)}>
-        <img src={coverFor(template.id)} loading="lazy" alt="" />
+        <EdgeArt id={template.id} miniature />
+        <span className="mini-lettering" aria-hidden="true">{lettering}</span>
         <TemplatePrice template={template} />
       </div>
       <div className="mini-template-info"><strong>{title}</strong></div>
@@ -393,7 +405,7 @@ class InvitationBoundary extends Component {
   }
 }
 
-function RenderInvitation({ category, templateId, data, previewMode = false, ...props }) {
+function RenderInvitation({ category, templateId, data, previewMode = false, sample = false, ...props }) {
   const { lang, say } = useApp();
   const Template = getTemplateComponent(templateId, category);
   if (!Template) return <Status error={say('Shablon topilmadi.', 'Шаблон не найден.')} />;
@@ -402,7 +414,7 @@ function RenderInvitation({ category, templateId, data, previewMode = false, ...
   return <div className={'art-invite ' + (previewMode ? 'mini-invitation-sample' : 'mini-invitation-live')}
     style={style} data-design={templateId}
     onClickCapture={previewMode ? event => { if (event.target.closest('a')) event.preventDefault(); } : undefined}>
-    <InvitationDisplay.Provider value={{ lang, preview: previewMode, busy: Boolean(props.responding) }}>
+    <InvitationDisplay.Provider value={{ lang, category, sample, preview: previewMode, busy: Boolean(props.responding) }}>
       <InvitationBoundary key={templateId} message={say('Shablon yuklanmadi. Sahifani yangilang.', 'Шаблон не загрузился. Обновите страницу.')}>
       <Suspense fallback={<Status />}>
         <InvitationArt.Provider value={templateId}>
@@ -433,7 +445,7 @@ function TemplatePreview({ id, publicGallery = false }) {
         {say('Tanlash', 'Выбрать')}
       </Link>
     </div>
-    <RenderInvitation category={tpl.category} templateId={id} data={sampleInvitation(tpl, say)} previewMode />
+    <RenderInvitation category={tpl.category} templateId={id} data={sampleInvitation(tpl, say)} previewMode sample />
   </>;
 }
 
@@ -473,12 +485,15 @@ function Editor({ category, templateId, initial }) {
   const [cached] = useState(() => {
     try {
       const saved = JSON.parse(api.storage.get(cacheKey));
-      return saved?.data && (!saved.source || saved.source === JSON.stringify(initial?.data)) ? saved : null;
+      return saved?.data && (!saved.source || saved.source === JSON.stringify(withoutGift(initial?.data))) ? saved : null;
     } catch { return null; }
   });
   const [uid] = useState(() => initial?.uid || cached?.uid ||
     [...crypto.getRandomValues(new Uint8Array(5))].map(n => n.toString(16).padStart(2, '0')).join(''));
-  const [data, setData] = useState(cached?.data || initial?.data || {});
+  const [data, setData] = useState(() => ({
+    ...withoutGift(cached?.data || initial?.data || {}),
+    ...(category === 'wedding' ? giftDetails(initial?.data) : {}),
+  }));
   const [slug, setSlug] = useState(cached?.slug ?? initial?.data?.draftSlug ?? '');
   const preview = new URLSearchParams(location.search).get('review') === '1';
   const [busy, setBusy] = useState(false);
@@ -488,7 +503,7 @@ function Editor({ category, templateId, initial }) {
   const valid = Object.hasOwn(fields, category) && (!tpl || tpl.category === category);
   useEffect(() => {
     if (!valid || (!slug && !Object.keys(data).length)) return;
-    setStored(api.storage.set(cacheKey, JSON.stringify({ uid, data, slug, source: JSON.stringify(initial?.data) })));
+    setStored(api.storage.set(cacheKey, JSON.stringify({ uid, data: withoutGift(data), slug, source: JSON.stringify(withoutGift(initial?.data)) })));
   }, [cacheKey, uid, data, slug, valid, initial]);
   if (!valid) return <Navigate to="/" replace />;
 
@@ -500,7 +515,13 @@ function Editor({ category, templateId, initial }) {
   if (extra.length) sections.push([name, extra.map(f => [f.key, f.uz, f.ru, f.type])]);
   const published = initial?.state === 'published';
   const update = (key, value) => { setError(''); setData(current => ({ ...current, [key]: value })); };
+  const invalidGift = category === 'wedding' && Boolean(data.cardNumber || data.cardOwner?.trim()) && !validGiftNumber(data.cardNumber);
   const validate = (full) => {
+    if (invalidGift) {
+      setError(say('To‘yona uchun 16 xonali karta raqamini kiriting yoki kartani olib tashlang.', 'Введите 16 цифр номера карты или уберите карту.'));
+      document.getElementById('field-cardNumber')?.focus();
+      return false;
+    }
     if (slug && !/^(?=.{3,60}$)[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
       setError(say('Havola nomi uchun 3–60 ta lotin harfi, raqam yoki chiziqcha ishlating.', 'В ссылке допустимы 3–60 латинских букв, цифр или дефисов.'));
       return false;
@@ -579,6 +600,7 @@ function Editor({ category, templateId, initial }) {
         <legend>{title}</legend>
         <div className="field-grid">{rows.map(field)}</div>
       </fieldset>)}
+      {category === 'wedding' && <GiftFields data={data} busy={busy} say={say} update={update} invalid={invalidGift && !!error}/>}
       {!initial?.slug && <fieldset>
         <legend>{say('Havola', 'Ссылка')}</legend>
         <label htmlFor="invitation-slug">{say('Havola nomi (ixtiyoriy)', 'Имя ссылки (необязательно)')}</label>

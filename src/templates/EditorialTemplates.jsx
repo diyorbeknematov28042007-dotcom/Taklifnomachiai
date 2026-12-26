@@ -7,8 +7,8 @@ export function OpenAir({ data, lang = 'uz', onRespond, sent, responding, previe
   const d = data || {};
   const uz = lang === 'uz';
   return <article className="ed-invite ed-open-air">
-    <header className="ed-air-hero">
-      <div className="editorial-photo"><img src="/media/edition/e3.webp" alt="" /><CoverScene /></div>
+    <header className="ed-air-hero decorated-cover">
+      <CoverScene />
       <div className="ed-air-title">
         <span>{uz ? 'Taklifnoma' : 'Приглашение'}</span>
         <h1>{d.eventName || (uz ? 'Ochiq osmon' : 'Под открытым небом')}</h1>
@@ -34,13 +34,15 @@ export function MoonlightLetter({ data, lang = 'uz', onRespond, sent, responding
   const d = data || {};
   const uz = lang === 'uz';
   return <article className="ed-invite ed-moonlight">
-    <div className="editorial-photo moon-photo"><img src="/media/edition/l3.webp" alt="" /><CoverScene /></div>
-    <div className="ed-letter">
-      <p className="ed-letter-greeting">{uz ? 'Azizim' : 'Для тебя'}</p>
-      <h1>{d.loveTo || (uz ? 'Senga' : 'Тебе')}</h1>
-      {d.loveText && <p className="ed-letter-text">{d.loveText}</p>}
-      {d.loveFrom && <p className="ed-signature">{d.loveFrom}</p>}
-    </div>
+    <header className="ed-lunar decorated-cover">
+      <CoverScene />
+      <div className="ed-letter">
+        <p className="ed-letter-greeting">{uz ? 'Azizim' : 'Для тебя'}</p>
+        <h1>{d.loveTo || (uz ? 'Senga' : 'Тебе')}</h1>
+        {d.loveText && <p className="ed-letter-text">{d.loveText}</p>}
+        {d.loveFrom && <p className="ed-signature">{d.loveFrom}</p>}
+      </div>
+    </header>
     <section className="ed-response">
       <h2>{uz ? 'Xatga javob' : 'Ответ на письмо'}</h2>
       <RsvpForm onRespond={onRespond} sent={sent} busy={responding} lang={lang} showRsvp={false} accentColor="#e1c28a" />
